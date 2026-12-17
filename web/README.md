@@ -121,7 +121,8 @@ A `content/news.json` `items` tömbjének **elejére** vegyél fel egy új objek
 
 - A `date` mindig `ÉÉÉÉ-HH-NN` formátumú; a megjelenített dátumot a weboldal formázza (magyarul „2026. december 16.”, angolul „16 December 2026”).
 - Mindkét nyelvhez kell szöveg és slug. A `slug` csak kisbetűt, számot és kötőjelet tartalmazzon (ékezet nélkül).
-- Ugyanezt a fájlt olvassa a Rust `starless-core` is (`include_str!`), így az API és a weboldal automatikusan ugyanazokat a híreket mutatja. A Rust oldalon a JSON szerkezetét a `crates/starless-core/src/news.rs` írja le.
+- Ugyanezt a fájlt olvassa be a Rust `starless-core` is (`include_str!`), és ebből seedeli az API a `news` táblát első induláskor. A Rust oldalon a JSON szerkezetét a `crates/starless-core/src/news.rs` írja le (`NewsItem::validate` ellenőrzi a szabályokat).
+- Ha az API adatbázisában már vannak hírek, az adatbázis az elsődleges: a `news.json` későbbi módosításait `STARLESS_RESEED=1`-gyel (vagy üres `starless.db`-vel) lehet betölteni, illetve a hírek az API admin végpontjain (`POST/PUT/DELETE /api/v1/news`, `Authorization: Bearer $STARLESS_ADMIN_TOKEN`) keresztül szerkeszthetők.
 - A híroldalak a `generateStaticParams`-szel a build idején generálódnak a helyi JSON slugjaiból; ha az API több hírt adna vissza, azokat is dinamikusan kiszolgálja az oldal.
 
 ## Környezeti változók

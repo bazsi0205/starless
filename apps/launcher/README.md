@@ -11,6 +11,7 @@ A **Starless** közösségi OG Fortnite projekt hivatalos launcherének első, m
 - **Célverzió-ellenőrzés:** ha a talált build 13.40, zöld jelzés; ha nem, amber figyelmeztetés (de indítható).
 - **Indítás / leállítás:** a játék exe indítása a profil argumentumaival, a folyamat figyelése, leállítás, élő napló minden lépésről.
 - **Hibakezelés:** magyar nyelvű, emberbarát hibaüzenetek (hiányzó mappa, nem létező exe, már futó példány stb.).
+- **Hírek (Starless API):** a fejléc „Hírek” gombja megnyitja a közösségi híreket. Először a Starless API-t kéri (`/api/v1/news` és `/api/v1/meta`), forrásjelvénnyel mutatja, hogy „Starless API” vagy „Helyi tartalom” (ha az API nem érhető el, a Rustba égetett `web/content/news.json`-ra esik vissza). A napló is rögzíti a forrást és a célverziót; „Frissítés” gombbal újratölthető.
 - **Böngészős demó:** ha a felületet sima `npm run dev`-del (Tauri nélkül) nyitod meg, a backend helyett demó mód működik, így a UI böngészőben is kipróbálható.
 
 ## Követelmények
@@ -46,6 +47,17 @@ A `npm run tauri build` eredménye:
 
 PowerShellen, ha az `npm` szkriptblokkolás miatt nem indul, használd az `npm.cmd`-t.
 
+### Hírek és az API címe
+
+A launcher alapból a `http://127.0.0.1:8080` címen keresi a Starless API-t. Ha az API máshol fut (pl. hosztolt szerver), build előtt állítsd be:
+
+```powershell
+$env:VITE_STARLESS_API_URL = "https://api.example.com"
+npm run tauri build
+```
+
+A Hírek ablak API nélkül is működik: ilyenkor a launcherbe égetett hírkatalógus jelenik meg. Ha a fejlesztés közben élő híreket akarsz látni, indítsd el az API-t a repó gyökeréből: `cargo run -p starless-api`.
+
 ### Böngészős demó
 
 ```powershell
@@ -61,8 +73,8 @@ apps/launcher/
 ├─ src/                      # React + TypeScript felület
 │  ├─ App.tsx                # fő elrendezés, állapotok, backend hívások
 │  ├─ styles.css             # a launcher saját stílusai (sötét, cián témájú)
-│  ├─ components/            # LogPanel, AddProfileDialog, ProfileView, icons
-│  └─ lib/                   # types, backend (Tauri invoke + demó mód), errors
+│  ├─ components/            # LogPanel, AddProfileDialog, ProfileView, NewsPanel, icons
+│  └─ lib/                   # types, backend (Tauri invoke + demó mód + API-hírlek), errors
 ├─ src-tauri/                # külön Cargo workspace (nem tagja a gyökér workspace-nek)
 │  ├─ Cargo.toml             # starless-launcher, függőség: starless-core (path)
 │  ├─ tauri.conf.json        # ablak, bundle (NSIS/MSI), azonosító: hu.starless.launcher
@@ -72,7 +84,7 @@ apps/launcher/
 └─ index.html
 ```
 
-A launcher **minden üzleti logikája** a `crates/starless-core/src/launcher.rs` modulban él (profilok, beállítások mentése, scan, build-felismerés, indítás/leállítás, naplóbejegyzések), így a későbbi CLI és API is ugyanazt használhatja. A `src-tauri` szándékosan külön Cargo workspace, mert a Tauri saját release profilt és függőségeket használ; a `starless-core`-t relatív útvonalon éri el.
+A launcher **minden üzleti logikája** a `crates/starless-core/src/launcher.rs` modulban él (profilok, beállítások mentése, scan, build-felismerés, indítás/leállítás), a hírkatalógus és a validáció pedig a `crates/starless-core/src/news.rs`-ben. Így a CLI, az API és a launcher ugyanazokat az adatokat és szabályokat használja. A `src-tauri` szándékosan külön Cargo workspace, mert a Tauri saját release profilt és függőségeket használ; a `starless-core`-t relatív útvonalon éri el.
 
 ## Korlátok (v0)
 
@@ -80,7 +92,8 @@ A launcher **minden üzleti logikája** a `crates/starless-core/src/launcher.rs`
 - A 13.40-en kívüli buildet figyelmeztetéssel ugyan elindítja, de a projekt célja a 13.40.
 - A nyilvános telepítő letöltése (GitHub Release, weboldalas letöltési link) még nincs kirakva – a telepítők egyelőre helyben, buildeléssel készülnek.
 - A „Leállítás” a folyamat kilövését jelenti (a játék bezárásának kérése nincs finomítva).
-- A hírek és a build metaadatok lekérése az API-ból a következő lépés (A3).
+- A hírek és a célverzió-metaadatok már az API-ból jönnek (fallback: beépített tartalom); buildek szerkesztése admin felületről még nincs.
+- A Hírek ablak egyelőre magyarul jeleníti meg a híreket (az API-katalógus kétnyelvű, a launcher felülete magyar).
 
 ## Hibakeresés
 

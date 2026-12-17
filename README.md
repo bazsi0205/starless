@@ -47,7 +47,7 @@ starless/
 ├─ crates/
 │  ├─ starless-core/       # közös logika: célverzió, build-felismerés, launcher (profilok, scan), hírek
 │  ├─ starless-cli/        # `starless` parancssori eszköz (target, scan, doctor, news)
-│  └─ starless-api/        # Axum + SQLite (SQLx): /health, /api/v1/{meta,builds,news}
+│  └─ starless-api/        # Axum + SQLite (SQLx): olvasás + tokenes hír-CRUD (POST/PUT/DELETE)
 ├─ apps/
 │  └─ launcher/            # Tauri 2 launcher (React + TypeScript UI, Rust parancsok)
 ├─ web/                    # Next.js 16 weboldal – magyar + angol, külön oldalak, hírek az API-ból
@@ -81,7 +81,42 @@ cargo run -p starless-cli -- news --lang en
 cargo run -p starless-api
 ```
 
-Az API környezeti változói: `STARLESS_DB_PATH` (alapból `starless.db` a munkakönyvtárban) és `STARLESS_BIND` (alapból `127.0.0.1:8080`; pl. `0.0.0.0:8080`, ha másik gépről is el kell érni).
+### API környezeti változók és hírkezelés
+
+| Változó | Alapértelmezés | Mire való? |
+|---|---|---|
+| `STARLESS_DB_PATH` | `starless.db` | Az SQLite adatbázis helye (a munkakönyvtárban). |
+| `STARLESS_BIND` | `127.0.0.1:8080` | A figyelt cím; pl. `0.0.0.0:8080`, ha másik gépről is el kell érni. |
+| `STARLESS_ADMIN_TOKEN` | – | Ha be van állítva, az írási végpontok ezt a tokent kérik (`Authorization: Bearer <token>`). Nélküle az API csak olvasható (az írási kérések 503-at adnak). |
+| `STARLESS_RESEED` | – | `1` esetén induláskor újratölti a beépített `web/content/news.json` híreit és a célverziót a DB-be (a felülírt vagy törölt beépített híreket visszaállítja; a csak DB-ben lévő hírekhez nem nyúl). |
+
+A hírek első induláskor a beépített `web/content/news.json`-ból kerülnek a `news` táblába; utána az adatbázis az elsődleges, és az API-n át szerkeszthetők:
+
+| Művelet | Végpont | Token kell? |
+|---|---|---|
+| Hírek listája | `GET /api/v1/news` | nem |
+| Egy hír (magyar vagy angol slug) | `GET /api/v1/news/{slug}` | nem |
+| Új hír létrehozása | `POST /api/v1/news` (teljes `NewsItem` JSON) | igen |
+| Hír módosítása | `PUT /api/v1/news/{id}` (a törzs `id`-ja egyezzen az útvonallal) | igen |
+| Hír törlése | `DELETE /api/v1/news/{id}` | igen |
+
+```powershell
+# API indítása admin tokennel
+$env:STARLESS_ADMIN_TOKEN = "valami-hosszu-titok"
+cargo run -p starless-api
+
+# Új hír felvétele (a JSON szerkezete: web/content/news.json egy eleme)
+curl.exe -X POST http://127.0.0.1:8080/api/v1/news `
+  -H "Authorization: Bearer valami-hosszu-titok" `
+  -H "Content-Type: application/json" `
+  --data-binary "@uj-hir.json"
+
+# Hír törlése
+curl.exe -X DELETE http://127.0.0.1:8080/api/v1/news/uj-hir-id `
+  -H "Authorization: Bearer valami-hosszu-titok"
+```
+
+Hibaválaszok is JSON-ban jönnek (`{"error": "..."}`, hibás slug esetén `slug` mezővel is): `401` rossz/hiányzó token, `409` duplikált id vagy slug, `422` validációs hiba (dátum, slug, üres mező stb.), `400` hibás JSON vagy eltérő `id`, `404` nincs ilyen hír.
 
 ### Launcher (Tauri 2)
 
@@ -105,6 +140,8 @@ npm run lint
 
 Ha az API is fut (`cargo run -p starless-api`), a build/oldal a híreket tőle kéri (`STARLESS_API_URL`, alapból `http://127.0.0.1:8080`). Részletek: [`web/README.md`](web/README.md). Ha a PowerShell nem engedi az `npm`-et, használd az `npm.cmd`-t vagy a `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` parancsot.
 
+A launcher „Hírek” ablaka szintén a Starless API-t kéri (`/api/v1/news` és `/api/v1/meta`); a címe build időben a `VITE_STARLESS_API_URL` változóval írható át (alapból `http://127.0.0.1:8080`). Ha az API nem érhető el, a launcherbe égetett hírkatalógus jelenik meg „Helyi tartalom” jelvénnyel.
+
 ## Állapot
 
 - [x] Projektnév, célverzió, sorrend, stack rögzítése
@@ -119,9 +156,11 @@ Ha az API is fut (`cargo run -p starless-api`), a build/oldal a híreket tőle k
 - [ ] Launcher nyilvános kiadása (GitHub Release + letöltési link a weboldalon)
 - [x] Rust API hírekkel (`/api/v1/news`, `/api/v1/news/{slug}`) és a weboldal bekötése
 - [x] SQLite + SQLx adatbázis az API mögött (migrációk, hírek és buildek a DB-ből); CLI `news` parancs
-- [x] Éles weboldal Vercelen: https://web-balazs-projects1.vercel.app (magyar `/hu`, angol `/en`)
+- [x] Weboldal deploy Vercelen: https://web-balazs-projects1.vercel.app (magyar `/hu`, angol `/en`; amíg nincs hosztolt API, „Helyi tartalom” jelvénnyel)
 - [ ] GitHub repo létrehozása és első push (a lokális repó kész, remote még nincs)
-- [ ] Admin/CRUD és a launcher–API összekötése (A3 hátralévő része)
+- [x] Admin/CRUD hírekhez az API-ban (`POST/PUT/DELETE /api/v1/news`, Bearer token, validáció, 27 teszt)
+- [x] Launcher–API összekötés: „Hírek” ablak, `/api/v1/news` + `/api/v1/meta`, forrásjelvény, beépített fallback
+- [ ] Buildek szerkesztése admin végpontokról (opcionális, egyelőre olvashatók)
 - [ ] Self-hosted 13.40 lokális szerver (B szakasz)
 - [ ] Hosted alfa (C szakasz)
 

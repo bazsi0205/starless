@@ -33,9 +33,9 @@
 - [x] Weboldal v2: külön oldalak (Hírek, Letöltés, GYIK), magyar (`/hu`) és angol (`/en`) nyelv, saját témázott 404, átirányítások
 - [x] Hírek a `web/content/news.json` fájlból, amit a Rust API (`/api/v1/news`) szolgál ki; ha az API nem érhető el, a web a helyi másolatra esik vissza
 - [x] Reszponzív, sötét hangulatú design (mélykék + cián), `next build` és `eslint` zöld
-- [ ] Deploy (Vercel / Cloudflare Pages) – a kód kész, a felhasználó Vercel-bejelentkezése kell hozzá
+- [x] Deploy Vercelre – élesben: https://web-balazs-projects1.vercel.app (`/hu`, `/en`, „Helyi tartalom” jelvény, amíg nincs hosztolt API)
 
-**Kész, ha:** a weboldal éles linken elérhető, és meg tudod mutatni. (A kód kész, a deploy még hátravan.)
+**Kész, ha:** a weboldal éles linken elérhető, és meg tudod mutatni. ✅ (teljesült)
 
 ### A2 – Launcher v0 (Tauri 2 + React/TS) (3–5 hét)
 
@@ -49,20 +49,22 @@
 ### A3 – Saját Rust API + CLI (3–4 hét) ← *most itt tartunk*
 
 - [x] `starless-api`: `/health`, `/api/v1/meta`, `/api/v1/builds`, `/api/v1/news`, `/api/v1/news/{slug}` (v0 kész)
-- [x] SQLite + SQLx bekötése, migrációk (`crates/starless-api/migrations/`), hírek és buildek adatbázisból – a beépített JSON és a célverzió induláskor szinkronizálódik a `starless.db`-be
-- [ ] Hírek/buildek szerkesztése az adatbázisból (admin/CRUD, a JSON kiváltása)
+- [x] SQLite + SQLx bekötése, migrációk (`crates/starless-api/migrations/`), hírek és buildek adatbázisból – a beépített JSON és a célverzió első induláskor szinkronizálódik a `starless.db`-be
+- [x] Hírek szerkesztése az adatbázisból admin/CRUD végpontokkal: `POST/PUT/DELETE /api/v1/news`, `Authorization: Bearer` token (`STARLESS_ADMIN_TOKEN`), validáció (`NewsItem::normalize/validate`), 401/409/422 hibák; a JSON csak üres DB-nél seedel, `STARLESS_RESEED=1` visszaállítja a beépített híreket
+- [ ] Buildek szerkesztése admin végpontokról (egyelőre olvashatók az API-ból, a célverzió szinkronizálódik)
 - [x] `starless-cli`: `target`, `scan`, `doctor` (v0 kész)
 - [x] `starless-cli` bővítése: `starless news [--lang hu|en] [--limit N]`
-- [ ] Launcher és weboldal összekötése az API-val – a weboldal már az API-ból olvassa a híreket (fallback: helyi JSON); a launcher bekötése még hátravan
-- [x] Alap tesztek (`cargo test` – 19 teszt), CI (GitHub Actions: Rust fmt/clippy/test/build + web lint/build)
+- [x] Launcher és weboldal összekötése az API-val – a weboldal a `/api/v1/news`-t, a launcher a `/api/v1/news` és `/api/v1/meta` végpontokat kéri (fallback: helyi JSON, illetve beépített katalógus); a launcher „Hírek” ablaka forrásjelvényt mutat (`Starless API` / `Helyi tartalom`)
+- [x] Alap tesztek (`cargo test` – 27 teszt: core 18, API 9), CI (GitHub Actions: Rust fmt/clippy/test/build + web lint/build)
 
-**Kész, ha:** a launcher az API-ból tölti a híreket és a build metaadatokat, és a CI zöld.
+**Kész, ha:** a launcher az API-ból tölti a híreket és a build metaadatokat, és a CI zöld. ✅ (teljesült)
 
 ### A4 – Közösségi alapok (opcionális, 2–3 hét)
 
 - [ ] Discord szerver struktúra, szabályok, disclaimer
 - [ ] Rust Discord bot (serenity/poise): `/build`, `/status`, `/news`
-- [ ] Admin alapok (hírek kezelése)
+- [x] API-oldali hírkezelés (CRUD + admin token) – A3-ban elkészült
+- [ ] Webes admin felület a hírkezeléshez (opcionális, a jelenlegi CRUD végpontokra épülve)
 
 ---
 

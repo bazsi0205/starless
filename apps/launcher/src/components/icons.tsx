@@ -155,3 +155,12 @@ export function IconInfo(props: IconProps) {
     </Svg>
   );
 }
+
+export function IconNews(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="4" y="5" width="13" height="14" rx="2" />
+      <path d="M17 9h1.5a1.5 1.5 0 011.5 1.5V17a2 2 0 01-2 2M8 9h5M8 12h5M8 15h3" />
+    </Svg>
+  );
+}

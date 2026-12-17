@@ -1,8 +1,9 @@
 //! SQLite adatbázis-réteg az API-hoz.
 //!
-//! A séma a `migrations/` mappában él (SQLx migrációk). Induláskor a beépített
-//! hírkatalógusból és a célverzió adataiból feltöltjük a táblákat, így az API
-//! már adatbázisból szolgál ki – a későbbi admin/CRUD lépések alapja ez.
+//! A séma a `migrations/` mappában él (SQLx migrációk). Első induláskor a
+//! beépített hírkatalógusból (`web/content/news.json`) és a célverzió
+//! adataiból feltöltjük a táblákat; utána az adatbázis a hírek elsődleges
+//! forrása, az admin végpontokon át szerkeszthető.
 
 use std::path::Path;
 
@@ -26,19 +27,38 @@ pub async fn connect(path: &Path) -> Result<SqlitePool, sqlx::Error> {
         .await
 }
 
-/// Lefuttatja a migrációkat, majd szinkronizálja a beépített tartalmat.
+/// Lefuttatja a migrációkat, majd feltölti az adatbázist, ha még üres.
+///
+/// A híreket csak akkor seedeljük a beépített JSON-ból, ha a `news` tábla
+/// üres – így az admin felületen át tett módosítások újraindítás után is
+/// megmaradnak. A beépített tartalom visszaállításához `reseed()` kell.
 pub async fn init(pool: &SqlitePool) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     sqlx::migrate!("./migrations").run(pool).await?;
-    seed(pool).await?;
+
+    let news_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM news")
+        .fetch_one(pool)
+        .await?;
+    if news_count == 0 {
+        upsert_catalog_news(pool).await?;
+    }
+
+    upsert_target_build(pool).await?;
     Ok(())
 }
 
-/// A beépített hírek és a célverzió beírása/frissítése az adatbázisba.
+/// A beépített hírek és a célverzió beírása/frissítése (`STARLESS_RESEED=1`).
 ///
-/// A híreknél `UPSERT`-et használunk, így a `web/content/news.json`
-/// módosításai újraindítás után is bekerülnek. A kézzel felvett, a JSON-ban
-/// nem szereplő sorokat nem töröljük.
-async fn seed(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+/// A `web/content/news.json`-ban szereplő híreket az id-jük alapján
+/// felülírja, a csak az adatbázisban létező hírekhez nem nyúl.
+pub async fn reseed(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+    upsert_catalog_news(pool).await?;
+    upsert_target_build(pool).await?;
+    Ok(())
+}
+
+async fn upsert_catalog_news(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+
     for item in &news_catalog().items {
         sqlx::query(
             "INSERT INTO news (
@@ -70,7 +90,7 @@ async fn seed(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         .bind(&item.excerpt.en)
         .bind(body_to_json(&item.body.hu))
         .bind(body_to_json(&item.body.en))
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
     }
 
@@ -79,9 +99,14 @@ async fn seed(pool: &SqlitePool) -> Result<(), sqlx::Error> {
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
     )
     .bind(&news_catalog().updated)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn upsert_target_build(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     let build = target_build_info();
     sqlx::query(
         "INSERT INTO builds (id, chapter, season, season_name, cl, unreal, platforms, is_target)
@@ -105,7 +130,6 @@ async fn seed(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     .bind(i64::from(build.is_target))
     .execute(pool)
     .await?;
-
     Ok(())
 }
 
@@ -125,6 +149,9 @@ fn platforms_from_json(value: &str) -> Result<Vec<String>, sqlx::Error> {
     serde_json::from_str(value).map_err(|error| sqlx::Error::Decode(Box::new(error)))
 }
 
+const NEWS_COLUMNS: &str = "id, date, tag_hu, tag_en, slug_hu, slug_en, \
+                            title_hu, title_en, excerpt_hu, excerpt_en, body_hu, body_en";
+
 /// A teljes hírkatalógus az adatbázisból, a legújabb elöl.
 pub async fn load_news(pool: &SqlitePool) -> Result<NewsCatalog, sqlx::Error> {
     let updated =
@@ -133,14 +160,8 @@ pub async fn load_news(pool: &SqlitePool) -> Result<NewsCatalog, sqlx::Error> {
             .await?
             .unwrap_or_default();
 
-    let rows = sqlx::query(
-        "SELECT id, date, tag_hu, tag_en, slug_hu, slug_en,
-                title_hu, title_en, excerpt_hu, excerpt_en, body_hu, body_en
-         FROM news
-         ORDER BY date DESC, rowid ASC",
-    )
-    .fetch_all(pool)
-    .await?;
+    let query = format!("SELECT {NEWS_COLUMNS} FROM news ORDER BY date DESC, rowid ASC");
+    let rows = sqlx::query(&query).fetch_all(pool).await?;
 
     let items = rows
         .iter()
@@ -157,18 +178,106 @@ pub async fn find_news(pool: &SqlitePool, slug: &str) -> Result<Option<NewsItem>
         return Ok(None);
     }
 
-    let row = sqlx::query(
-        "SELECT id, date, tag_hu, tag_en, slug_hu, slug_en,
-                title_hu, title_en, excerpt_hu, excerpt_en, body_hu, body_en
-         FROM news
+    let query = format!(
+        "SELECT {NEWS_COLUMNS} FROM news
          WHERE slug_hu = ?1 COLLATE NOCASE OR slug_en = ?1 COLLATE NOCASE
-         LIMIT 1",
-    )
-    .bind(slug)
-    .fetch_optional(pool)
-    .await?;
+         LIMIT 1"
+    );
+    let row = sqlx::query(&query).bind(slug).fetch_optional(pool).await?;
 
     row.as_ref().map(news_from_row).transpose()
+}
+
+/// Új hír beszúrása. Egyedi kulcs ütközése esetén `sqlx::Error`-t ad vissza
+/// (`is_unique_violation()` igaz rá).
+pub async fn insert_news(pool: &SqlitePool, item: &NewsItem) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO news (
+            id, date, tag_hu, tag_en, slug_hu, slug_en,
+            title_hu, title_en, excerpt_hu, excerpt_en, body_hu, body_en
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+    )
+    .bind(&item.id)
+    .bind(&item.date)
+    .bind(&item.tag.hu)
+    .bind(&item.tag.en)
+    .bind(&item.slug.hu)
+    .bind(&item.slug.en)
+    .bind(&item.title.hu)
+    .bind(&item.title.en)
+    .bind(&item.excerpt.hu)
+    .bind(&item.excerpt.en)
+    .bind(body_to_json(&item.body.hu))
+    .bind(body_to_json(&item.body.en))
+    .execute(pool)
+    .await?;
+
+    touch_news_updated(pool).await?;
+    Ok(())
+}
+
+/// Meglévő hír frissítése az `id` alapján. `false`, ha nincs ilyen hír.
+pub async fn update_news(
+    pool: &SqlitePool,
+    id: &str,
+    item: &NewsItem,
+) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query(
+        "UPDATE news SET
+            date = ?2,
+            tag_hu = ?3, tag_en = ?4,
+            slug_hu = ?5, slug_en = ?6,
+            title_hu = ?7, title_en = ?8,
+            excerpt_hu = ?9, excerpt_en = ?10,
+            body_hu = ?11, body_en = ?12
+         WHERE id = ?1",
+    )
+    .bind(id)
+    .bind(&item.date)
+    .bind(&item.tag.hu)
+    .bind(&item.tag.en)
+    .bind(&item.slug.hu)
+    .bind(&item.slug.en)
+    .bind(&item.title.hu)
+    .bind(&item.title.en)
+    .bind(&item.excerpt.hu)
+    .bind(&item.excerpt.en)
+    .bind(body_to_json(&item.body.hu))
+    .bind(body_to_json(&item.body.en))
+    .execute(pool)
+    .await?;
+
+    if result.rows_affected() > 0 {
+        touch_news_updated(pool).await?;
+        Ok(true)
+    } else {
+        Ok(false)
+    }
+}
+
+/// Hír törlése az `id` alapján. `false`, ha nincs ilyen hír.
+pub async fn delete_news(pool: &SqlitePool, id: &str) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query("DELETE FROM news WHERE id = ?1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+
+    if result.rows_affected() > 0 {
+        touch_news_updated(pool).await?;
+        Ok(true)
+    } else {
+        Ok(false)
+    }
+}
+
+async fn touch_news_updated(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+    sqlx::query("INSERT OR IGNORE INTO meta (key, value) VALUES ('news_updated', date('now'))")
+        .execute(pool)
+        .await?;
+    sqlx::query("UPDATE meta SET value = date('now') WHERE key = 'news_updated'")
+        .execute(pool)
+        .await?;
+    Ok(())
 }
 
 /// Az összes ismert build, a célverzióval az élen.
@@ -249,6 +358,33 @@ mod tests {
             .expect("memória SQLite")
     }
 
+    fn sample_item() -> NewsItem {
+        NewsItem {
+            id: "teszt-hir".into(),
+            date: "2026-12-17".into(),
+            tag: LocalizedText {
+                hu: "Teszt".into(),
+                en: "Test".into(),
+            },
+            slug: LocalizedText {
+                hu: "teszt-hir-magyar".into(),
+                en: "test-news-english".into(),
+            },
+            title: LocalizedText {
+                hu: "Teszt hír".into(),
+                en: "Test news".into(),
+            },
+            excerpt: LocalizedText {
+                hu: "Rövid összefoglaló.".into(),
+                en: "Short summary.".into(),
+            },
+            body: LocalizedParagraphs {
+                hu: vec!["Első bekezdés.".into()],
+                en: vec!["First paragraph.".into()],
+            },
+        }
+    }
+
     #[tokio::test]
     async fn seeds_and_reads_the_news_catalog() {
         let pool = memory_pool().await;
@@ -291,13 +427,97 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn reseeding_updates_changed_rows_without_duplicates() {
+    async fn crud_round_trip_keeps_news_updated_fresh() {
         let pool = memory_pool().await;
-        init(&pool).await.expect("első inicializálás");
-        init(&pool).await.expect("második inicializálás");
+        init(&pool).await.expect("inicializálás");
+        sqlx::query("UPDATE meta SET value = '2000-01-01' WHERE key = 'news_updated'")
+            .execute(&pool)
+            .await
+            .expect("dátum visszaállítása");
+
+        let mut item = sample_item();
+        item.validate().expect("érvényes minta");
+        insert_news(&pool, &item).await.expect("beszúrás");
+
+        let found = find_news(&pool, "teszt-hir-magyar")
+            .await
+            .expect("keresés")
+            .expect("megvan");
+        assert_eq!(found, item);
+        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 6);
+
+        // Duplikált id vagy slug nem szúrható be.
+        let duplicate = insert_news(&pool, &item).await.expect_err("ütközés");
+        assert!(
+            duplicate
+                .as_database_error()
+                .is_some_and(|error| error.is_unique_violation()),
+            "{duplicate:?}"
+        );
+
+        item.title.en = "Updated test news".into();
+        assert!(update_news(&pool, &item.id, &item)
+            .await
+            .expect("frissítés"));
+        assert!(!update_news(&pool, "nincs-ilyen", &item)
+            .await
+            .expect("hiányzó"));
+
+        let after_update = find_news(&pool, "test-news-english")
+            .await
+            .expect("keresés")
+            .expect("megvan");
+        assert_eq!(after_update.title.en, "Updated test news");
 
         let catalog = load_news(&pool).await.expect("hírek");
-        assert_eq!(catalog.items.len(), news_catalog().items.len());
+        assert_eq!(catalog.items[0].id, item.id, "a legújabb dátum elöl");
+        let today: String = sqlx::query_scalar("SELECT date('now')")
+            .fetch_one(&pool)
+            .await
+            .expect("mai dátum");
+        assert_eq!(catalog.updated, today, "a frissítés dátuma a mai nap");
+
+        assert!(delete_news(&pool, &item.id).await.expect("törlés"));
+        assert!(!delete_news(&pool, &item.id).await.expect("törlés újra"));
+        assert!(find_news(&pool, &item.slug.hu)
+            .await
+            .expect("keresés")
+            .is_none());
+        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 5);
+    }
+
+    #[tokio::test]
+    async fn init_keeps_admin_edits_and_reseed_restores_the_built_in_catalog() {
+        let pool = memory_pool().await;
+        init(&pool).await.expect("első inicializálás");
+
+        let original = news_catalog().items[0].clone();
+        let mut edited = original.clone();
+        edited.title.hu = "Kézzel szerkesztett cím".into();
+        assert!(update_news(&pool, &original.id, &edited)
+            .await
+            .expect("szerkesztés"));
+        insert_news(&pool, &sample_item()).await.expect("új hír");
+
+        // Újraindítás: a szerkesztett hír és az új hír is megmarad.
+        init(&pool).await.expect("második inicializálás");
+        let stored = find_news(&pool, &original.slug.hu)
+            .await
+            .expect("keresés")
+            .expect("megvan");
+        assert_eq!(stored.title.hu, "Kézzel szerkesztett cím");
+        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 6);
+
+        // Reseed: a beépített hír visszaáll, a csak DB-ben lévő hír megmarad.
+        reseed(&pool).await.expect("reseed");
+        let restored = find_news(&pool, &original.slug.hu)
+            .await
+            .expect("keresés")
+            .expect("megvan");
+        assert_eq!(restored.title.hu, original.title.hu);
+        let catalog = load_news(&pool).await.expect("hírek");
+        assert_eq!(catalog.items.len(), 6);
+        assert_eq!(catalog.updated, news_catalog().updated);
         assert_eq!(load_builds(&pool).await.expect("buildek").len(), 1);
     }
 }

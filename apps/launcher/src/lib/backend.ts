@@ -5,6 +5,9 @@ import type {
   BuildInfo,
   LaunchResult,
   LauncherSnapshot,
+  NewsCatalog,
+  NewsFeed,
+  NewsItem,
   Profile,
   ScannedBuild,
 } from "./types";
@@ -241,6 +244,173 @@ export async function getRunningProfiles(): Promise<string[]> {
     return [...demoState.running];
   }
   return invoke<string[]>("get_running_profiles");
+}
+
+/* ------------------------------------------------------------------ */
+/* Hírek – Starless API, hiba esetén beépített tartalom                */
+/* ------------------------------------------------------------------ */
+
+/** A Starless API alapcíme. Build időben a `VITE_STARLESS_API_URL`-lel átírható. */
+export const API_BASE_URL = (
+  (import.meta.env.VITE_STARLESS_API_URL as string | undefined)?.trim() ||
+  "http://127.0.0.1:8080"
+).replace(/\/+$/, "");
+
+const NEWS_TIMEOUT_MS = 2500;
+
+const DEMO_NEWS: NewsCatalog = {
+  updated: "2026-12-16",
+  items: [
+    {
+      id: "preview-mode",
+      date: "2026-12-16",
+      tag: { hu: "Launcher", en: "Launcher" },
+      slug: { hu: "bongeszos-elonezet", en: "browser-preview" },
+      title: {
+        hu: "Böngészős előnézet – demó hír",
+        en: "Browser preview – demo news",
+      },
+      excerpt: {
+        hu: "Ez a launcher demó módja böngészőben. Valódi Tauri ablakban az API-ból vagy a beépített hírekből dolgozik.",
+        en: "This is the launcher's demo mode in a browser. In the real Tauri window it uses the API or the embedded news.",
+      },
+      body: {
+        hu: [
+          "A Starless Launcher valódi futtatása: `npm run tauri dev` a launcher mappájában, vagy a telepített Starless alkalmazás.",
+          "Ha a Starless API fut (http://127.0.0.1:8080), a hírek onnan érkeznek; különben a launcherbe épített tartalom jelenik meg.",
+        ],
+        en: [
+          "Run the real Starless Launcher with `npm run tauri dev` or the installed Starless app.",
+          "When the Starless API is running (http://127.0.0.1:8080), news comes from it; otherwise the embedded content is shown.",
+        ],
+      },
+    },
+  ],
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function isLocalizedText(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.hu === "string" &&
+    typeof value.en === "string"
+  );
+}
+
+function isNewsItem(value: unknown): value is NewsItem {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.date === "string" &&
+    isLocalizedText(value.tag) &&
+    isLocalizedText(value.slug) &&
+    isLocalizedText(value.title) &&
+    isLocalizedText(value.excerpt) &&
+    isRecord(value.body) &&
+    isStringArray(value.body.hu) &&
+    isStringArray(value.body.en)
+  );
+}
+
+function isNewsCatalog(value: unknown): value is NewsCatalog {
+  return (
+    isRecord(value) &&
+    typeof value.updated === "string" &&
+    Array.isArray(value.items) &&
+    value.items.every(isNewsItem)
+  );
+}
+
+function isBuildInfo(value: unknown): value is BuildInfo {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.chapter === "number" &&
+    typeof value.season === "number" &&
+    typeof value.season_name === "string" &&
+    typeof value.cl === "number" &&
+    typeof value.unreal === "string" &&
+    isStringArray(value.platforms) &&
+    typeof value.is_target === "boolean"
+  );
+}
+
+function newsErrorMessage(error: unknown): string {
+  if (error instanceof DOMException && error.name === "AbortError") {
+    return "időtúllépés";
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return String(error);
+}
+
+async function fetchApi(): Promise<{ catalog: NewsCatalog; meta: BuildInfo }> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), NEWS_TIMEOUT_MS);
+  try {
+    const [catalogResponse, metaResponse] = await Promise.all([
+      fetch(`${API_BASE_URL}/api/v1/news`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      }),
+      fetch(`${API_BASE_URL}/api/v1/meta`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      }),
+    ]);
+    if (!catalogResponse.ok) {
+      throw new Error(`/api/v1/news: HTTP ${catalogResponse.status}`);
+    }
+    if (!metaResponse.ok) {
+      throw new Error(`/api/v1/meta: HTTP ${metaResponse.status}`);
+    }
+    const catalogData: unknown = await catalogResponse.json();
+    const metaData: unknown = await metaResponse.json();
+    if (!isNewsCatalog(catalogData)) {
+      throw new Error("érvénytelen API-válasz (hírek)");
+    }
+    if (!isBuildInfo(metaData)) {
+      throw new Error("érvénytelen API-válasz (meta)");
+    }
+    return { catalog: catalogData, meta: metaData };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function fetchFallbackNews(): Promise<NewsCatalog> {
+  if (!isTauri) {
+    return structuredClone(DEMO_NEWS);
+  }
+  return invoke<NewsCatalog>("get_fallback_news");
+}
+
+/**
+ * Hírek és célverzió-metaadatok betöltése: először a Starless API-t próbálja
+ * (`/api/v1/news` és `/api/v1/meta`), ha az nem érhető el vagy hibás választ
+ * ad, a launcherbe épített hírkatalógusra esik vissza.
+ */
+export async function loadNewsFeed(): Promise<NewsFeed> {
+  try {
+    const { catalog, meta } = await fetchApi();
+    return { ...catalog, source: "api", apiUrl: API_BASE_URL, meta };
+  } catch (error) {
+    const catalog = await fetchFallbackNews();
+    return {
+      ...catalog,
+      source: "local",
+      apiUrl: API_BASE_URL,
+      apiError: newsErrorMessage(error),
+    };
+  }
 }
 
 export async function pickDirectory(): Promise<string | null> {

@@ -6,15 +6,23 @@ import {
   IconCheck,
   IconFolder,
   IconGamepad,
+  IconNews,
   IconPlus,
   IconWaves,
   LogoMark,
 } from "./components/icons";
 import { LogPanel } from "./components/LogPanel";
+import { NewsPanel } from "./components/NewsPanel";
 import { ProfileView } from "./components/ProfileView";
 import * as backend from "./lib/backend";
 import { describeError } from "./lib/errors";
-import type { LauncherSnapshot, LogEntry, LogLevel, Profile } from "./lib/types";
+import type {
+  LauncherSnapshot,
+  LogEntry,
+  LogLevel,
+  NewsFeed,
+  Profile,
+} from "./lib/types";
 
 const MAX_LOGS = 300;
 const POLL_INTERVAL_MS = 2000;
@@ -33,6 +41,7 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [newsOpen, setNewsOpen] = useState(false);
   const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [stoppingId, setStoppingId] = useState<string | null>(null);
   const [pids, setPids] = useState<Record<string, number>>({});
@@ -51,6 +60,31 @@ export default function App() {
     };
     setLogs((previous) => [...previous.slice(-(MAX_LOGS - 1)), entry]);
   }, []);
+
+  const handleNewsFeed = useCallback(
+    (feed: NewsFeed) => {
+      if (feed.source === "api") {
+        addLog(
+          "success",
+          `Starless API elérve (${feed.apiUrl})${
+            feed.meta
+              ? ` · célverzió ${feed.meta.id} (CL ${feed.meta.cl})`
+              : ""
+          } · hírek: ${feed.items.length} db`,
+        );
+      } else {
+        addLog(
+          "warn",
+          `A Starless API nem érhető el (${feed.apiUrl}) – helyi hírek: ${feed.items.length} db${
+            feed.apiError ? ` · ${feed.apiError}` : ""
+          }`,
+        );
+      }
+    },
+    [addLog],
+  );
+
+  const closeNews = useCallback(() => setNewsOpen(false), []);
 
   const loadInitial = useCallback(async () => {
     // React StrictMode fejlesztésben kétszer futtatja az effekteket; az
@@ -405,6 +439,15 @@ export default function App() {
             </span>
           </div>
           <div className="topbar-right">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm topbar-news"
+              onClick={() => setNewsOpen(true)}
+              title="Starless hírek megnyitása (API vagy beépített tartalom)"
+            >
+              <IconNews className="icon icon-sm" />
+              Hírek
+            </button>
             <span className="chip chip-neutral chip-xs">
               <span className="dot-ok" aria-hidden="true" />
               Helyi launcher
@@ -443,6 +486,8 @@ export default function App() {
           onAdd={handleAdd}
         />
       ) : null}
+
+      {newsOpen ? <NewsPanel onClose={closeNews} onFeed={handleNewsFeed} /> : null}
     </div>
   );
 }

@@ -12,9 +12,9 @@ use std::sync::{Mutex, MutexGuard};
 use serde::Serialize;
 use starless_core::{
     add_profile as add_profile_to_settings, launch_profile as launch_profile_process,
-    load_settings, remove_profile as remove_profile_from_settings, save_settings, scan_build_dir,
-    select_profile as select_profile_in_settings, settings_file_path, target_build_info,
-    AppSettings, BuildInfo, Profile, ScannedBuild,
+    load_settings, news_catalog, remove_profile as remove_profile_from_settings, save_settings,
+    scan_build_dir, select_profile as select_profile_in_settings, settings_file_path,
+    target_build_info, AppSettings, BuildInfo, NewsCatalog, Profile, ScannedBuild,
 };
 use tauri::{Manager, State};
 
@@ -225,6 +225,13 @@ fn get_running_profiles(state: State<'_, AppState>) -> Vec<String> {
     state.harvest_running()
 }
 
+/// A launcherbe égetett hírkatalógus (`web/content/news.json`), akkor kell,
+/// ha a Starless API éppen nem érhető el.
+#[tauri::command]
+fn get_fallback_news() -> NewsCatalog {
+    news_catalog().clone()
+}
+
 /// Starts the Tauri application.
 pub fn run() {
     tauri::Builder::default()
@@ -243,6 +250,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_snapshot,
             get_running_profiles,
+            get_fallback_news,
             scan_path,
             add_profile,
             update_profile,

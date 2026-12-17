@@ -1432,6 +1432,199 @@ ul {
   max-width: 420px;
 }
 
+/* ---------- Hírek ablak ---------- */
+
+.news-dialog {
+  max-width: 660px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.news-dialog .dialog-header {
+  margin-bottom: 0;
+}
+
+.news-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.news-toolbar-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.news-updated {
+  font-size: 11.5px;
+  color: var(--dim);
+}
+
+.news-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  background: rgba(251, 191, 36, 0.06);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #fde68a;
+}
+
+.news-note .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn);
+}
+
+.news-loading,
+.news-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 28px 12px;
+  color: var(--dim);
+  font-size: 12.5px;
+}
+
+.news-empty {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.news-empty .icon {
+  color: var(--glow-300);
+}
+
+.news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.news-card {
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.015));
+  user-select: text;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.news-card:hover {
+  border-color: rgba(56, 189, 248, 0.22);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.07), rgba(255, 255, 255, 0.015));
+}
+
+.news-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.chip-tag {
+  color: var(--glow-200);
+  border-color: rgba(56, 189, 248, 0.25);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.news-date {
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.news-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+}
+
+.news-excerpt {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.news-details {
+  margin-top: 9px;
+}
+
+.news-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--glow-300);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.news-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.news-details summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: rgba(56, 189, 248, 0.1);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.news-details[open] summary::before {
+  content: "–";
+}
+
+.news-details summary:hover {
+  color: var(--glow-100);
+}
+
+.news-details summary:focus-visible {
+  outline: 2px solid var(--glow-300);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.news-body {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.topbar-news {
+  padding: 5px 10px;
+}
+
 /* ---------- Görgetősáv, reszponzivitás ---------- */
 
 ::-webkit-scrollbar {
