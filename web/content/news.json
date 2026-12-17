@@ -1,0 +1,146 @@
+{
+  "updated": "2026-12-16",
+  "items": [
+    {
+      "id": "launcher-v0",
+      "date": "2026-12-16",
+      "tag": { "hu": "Launcher", "en": "Launcher" },
+      "slug": {
+        "hu": "elkeszult-a-starless-launcher-v0",
+        "en": "starless-launcher-v0-released"
+      },
+      "title": {
+        "hu": "Elkészült a Starless Launcher v0",
+        "en": "Starless Launcher v0 is ready"
+      },
+      "excerpt": {
+        "hu": "A Tauri 2 + Rust launcher első változata elindít egy 13.40-es Fortnite exét a kiválasztott mappából, profilokat ment és naplót vezet.",
+        "en": "The first version of our Tauri 2 + Rust launcher detects a 13.40 folder, starts the game executable, saves profiles and keeps an activity log."
+      },
+      "body": {
+        "hu": [
+          "Elkészült a Starless Launcher első, működő változata (A2 mérföldkő). A launcher Tauri 2-vel és Rusttal készült: a felület React + TypeScript, a háttérlogika pedig a starless-core crate-ben lakik, így később a CLI is ugyanazt használhatja.",
+          "Mit tud most? Kiválaszthatod a Fortnite mappáját (vagy közvetlenül a játék exéjét), a launcher megkeresi a FortniteClient-Win64-Shipping.exe fájlt, a mappanévből felismeri a buildet (pl. Fortnite-13.40), és jelzi, ha a célverziót látja. A profilokat JSON-ban menti, tetszőleges extra indítási argumentumokat adhatsz meg, indíthatod és leállíthatod a játékot, minden lépésről napló készül.",
+          "A launcher nem tölt le és nem módosít játékfájlokat – kizárólag a saját, jogszerűen birtokolt 13.40-es telepítésedet használja. A nyilvános telepítő (NSIS/MSI) kiadása még előkészületben van; addig forrásból fordíthatod. A következő állomás az API és a CLI bővítése (A3)."
+        ],
+        "en": [
+          "The first working version of the Starless Launcher is here (milestone A2). The launcher is built with Tauri 2 and Rust: the interface uses React + TypeScript, while the core logic lives in the starless-core crate so the CLI can reuse it later.",
+          "What can it do today? Pick your Fortnite folder (or the game executable directly) and the launcher finds FortniteClient-Win64-Shipping.exe, guesses the build from the folder name (e.g. Fortnite-13.40) and tells you whether it is the target version. It saves profiles as JSON, accepts optional extra launch arguments, starts and stops the game, and logs every step.",
+          "The launcher never downloads or modifies game files – it only works with the copy of 13.40 you already own. The public installer (NSIS/MSI) is still being prepared; until then you can build it from source. Next up: expanding the API and CLI (A3)."
+        ]
+      }
+    },
+    {
+      "id": "web-v2",
+      "date": "2026-12-16",
+      "tag": { "hu": "Web", "en": "Web" },
+      "slug": {
+        "hu": "uj-weboldal-kulon-oldalak-angol-nyelv",
+        "en": "new-website-pages-english-api-news"
+      },
+      "title": {
+        "hu": "Új weboldal: külön oldalak, angol nyelv, hírek az API-ból",
+        "en": "New website: separate pages, English, news from the API"
+      },
+      "excerpt": {
+        "hu": "A weboldal önálló Hírek, Letöltés és GYIK oldalakat kapott, magyar és angol változattal – a híreket már a saját Rust API is szolgálhatja.",
+        "en": "The site now has dedicated News, Download and FAQ pages in Hungarian and English – and the news can be served by our own Rust API."
+      },
+      "body": {
+        "hu": [
+          "A Starless weboldal második változata már nem egyetlen hosszú landing: a Hírek, a Letöltés és a GYIK saját oldalt kapott, a főoldalon pedig a legfontosabb részek és a legfrissebb bejegyzések maradtak.",
+          "Az oldal két nyelven – magyarul (/hu) és angolul (/en) – érhető el, a fejlécben lévő kapcsolóval válthatsz. A hírek tartalma egyetlen közös forrásból, a web/content/news.json fájlból származik, amelyet a saját Axum alapú Rust API-nk is kiszolgál (/api/v1/news és /api/v1/news/{slug}). A weboldal először az API-tól kéri a híreket, és ha az nem érhető el, a beépített helyi tartalomra esik vissza – ezt egy jelvény is mutatja.",
+          "A cél továbbra is ugyanaz: a Chapter 2 Season 3 (13.40) élményének visszahozása, lépésről lépésre, tiszta és legális eszközökkel."
+        ],
+        "en": [
+          "The second version of the Starless website is no longer one long landing page: News, Download and FAQ each have their own page, while the home page keeps the key sections and the latest posts.",
+          "The site is available in two languages – Hungarian (/hu) and English (/en) – and you can switch in the header. News content comes from a single shared source, web/content/news.json, which our own Axum-based Rust API also serves (/api/v1/news and /api/v1/news/{slug}). The website asks the API for the news first and falls back to the bundled local content when the API is unreachable – a badge shows which source is being used.",
+          "The goal stays the same: bringing back the Chapter 2 Season 3 (13.40) experience step by step, with clean and legal tools."
+        ]
+      }
+    },
+    {
+      "id": "web-v0",
+      "date": "2026-12-15",
+      "tag": { "hu": "Web", "en": "Web" },
+      "slug": {
+        "hu": "megerkezett-a-weboldal-v0",
+        "en": "website-v0-is-here"
+      },
+      "title": {
+        "hu": "Megérkezett a weboldal v0",
+        "en": "Website v0 has arrived"
+      },
+      "excerpt": {
+        "hu": "Ez az oldal a Starless első nyilvános felülete: Next.js + Tailwind, mélykék és cián színek, vizes hangulat.",
+        "en": "The first public face of Starless: Next.js + Tailwind, deep blue and cyan colours, with a water-themed mood."
+      },
+      "body": {
+        "hu": [
+          "Elkészült a Starless első nyilvános felülete, a weboldal v0: egy hosszú landing, amely elmagyarázza, mi a projekt, miért a 13.40-et választottuk, hol tartunk és mi következik.",
+          "Az oldal Next.js és Tailwind CSS segítségével készült, sötét, mélykék és cián színekkel, hullámokkal és csillagokkal. Minden szöveg egyetlen tartalomfájlból származott, ezért volt könnyű most többoldalas, kétnyelvű szerkezetre átalakítani."
+        ],
+        "en": [
+          "The first public face of Starless is ready: website v0, a long landing page that explains what the project is, why we picked 13.40, where we are and what comes next.",
+          "The site was built with Next.js and Tailwind CSS in dark deep-blue and cyan colours, with waves and stars. All copy came from a single content file, which made it easy to turn it into a multi-page, bilingual structure."
+        ]
+      }
+    },
+    {
+      "id": "a0-foundation",
+      "date": "2026-12-15",
+      "tag": { "hu": "Fejlesztés", "en": "Development" },
+      "slug": {
+        "hu": "kesz-az-a0-alapozas",
+        "en": "a0-foundation-done"
+      },
+      "title": {
+        "hu": "Kész az A0 alapozás",
+        "en": "A0 foundation complete"
+      },
+      "excerpt": {
+        "hu": "Telepítettük a Rust toolchaint, felállt a workspace: starless-core, starless-cli és starless-api – zöld tesztekkel és CI-val.",
+        "en": "The Rust toolchain is installed and the workspace is up: starless-core, starless-cli and starless-api – with green tests and CI."
+      },
+      "body": {
+        "hu": [
+          "Elkészült az alapozás (A0): Rust toolchain, MSVC Build Tools, Node.js, Git és VS Code a szükséges kiegészítőkkel.",
+          "Felállt a Rust workspace: a starless-core a közös típusokat és a célverzió adatait tartalmazza, a starless-cli a célverziót és a build mappákat vizsgálja, a starless-api pedig egy Axum alapú HTTP API csontváz. A cargo build, a tesztek, a clippy és a formázás is zöld, és egy GitHub Actions CI is figyeli a kódot."
+        ],
+        "en": [
+          "The foundation (A0) is complete: Rust toolchain, MSVC Build Tools, Node.js, Git and VS Code with the recommended extensions.",
+          "The Rust workspace is up: starless-core holds the shared types and target build data, starless-cli inspects the target version and build folders, and starless-api is an Axum-based HTTP API skeleton. Build, tests, clippy and formatting are all green, and a GitHub Actions CI watches the code."
+        ]
+      }
+    },
+    {
+      "id": "project-launch",
+      "date": "2026-12-15",
+      "tag": { "hu": "Bejelentés", "en": "Announcement" },
+      "slug": {
+        "hu": "elindult-a-starless-projekt",
+        "en": "starless-project-launched"
+      },
+      "title": {
+        "hu": "Elindult a Starless projekt",
+        "en": "The Starless project has launched"
+      },
+      "excerpt": {
+        "hu": "Rögzítettük a nevet, a célverziót (Chapter 2 Season 3, 13.40), az A → B → C utat és a Rust-first stacket. Innen indul minden.",
+        "en": "We locked in the name, the target build (Chapter 2 Season 3, 13.40), the A → B → C path and our Rust-first stack. Everything starts here."
+      },
+      "body": {
+        "hu": [
+          "Elindult a Starless: közösségi OG Fortnite projekt a Chapter 2 Season 3 (13.40) élményének visszahozásáért. A célverzió buildje 13.40, CL 14113327, Unreal Engine 4.25 – a 2020-as nyár vízözön szezonjának csúcspontja.",
+          "Három szakaszban haladunk: először a saját eszközeinket (weboldal, launcher, API, CLI) építjük meg, aztán összerakunk egy működő helyi (self-hosted) 13.40 szervert, végül jöhet a hosted Starless. Ahol lehet, Rustot használunk: Tauri 2 launcher, Axum API, clap CLI.",
+          "A Starless nem hivatalos projekt, nem áll kapcsolatban az Epic Games-szel, nem terjeszt és nem értékesít Fortnite játékfájlokat. A launcher csak a felhasználó saját, jogszerűen birtokolt telepítését kezeli."
+        ],
+        "en": [
+          "Starless has begun: a community OG Fortnite project to bring back the Chapter 2 Season 3 (13.40) experience. Our target build is 13.40, CL 14113327, Unreal Engine 4.25 – the high point of the summer 2020 flood season.",
+          "We are moving in three phases: first we build our own tools (website, launcher, API, CLI), then we put together a working local (self-hosted) 13.40 server, and finally comes hosted Starless. Wherever it makes sense, we use Rust: Tauri 2 launcher, Axum API, clap CLI.",
+          "Starless is an unofficial project, not affiliated with Epic Games, and does not distribute or sell Fortnite game files. The launcher only works with the copy the user already owns."
+        ]
+      }
+    }
+  ]
+}

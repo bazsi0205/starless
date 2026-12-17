@@ -1,0 +1,122 @@
+# Starless
+
+**Chapter 2 Season 3 (13.40) öröksége – közösségi OG Fortnite projekt, Rust alapokon.**
+
+> Nem hivatalos projekt. Nem áll kapcsolatban az Epic Games-szel, és nem is támogatja vagy engedélyezi az Epic Games.
+
+## Mi ez?
+
+A **Starless** egy közösségi OG Fortnite (OGFN) projekt, amelynek célja, hogy a **Chapter 2 Season 3 (13.40)** élményét hozza vissza három szakaszban:
+
+1. **A szakasz – Saját eszközök:** Starless launcher (Tauri + Rust), weboldal, saját Rust API és CLI.
+2. **B szakasz – Self-hosted 13.40:** működő helyi szerver nyílt forrású komponensekből, a Starless launcherből egy kattintással indítva.
+3. **C szakasz – Hosted Starless:** zárt körű, majd nyilvános hosted szerver 13.40-en.
+
+Részletek: [`docs/PROJEKTDEFINICIO.md`](docs/PROJEKTDEFINICIO.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/SETUP.md`](docs/SETUP.md)
+
+## Célverzió
+
+| Mező | Érték |
+|---|---|
+| Chapter / Season | Chapter 2, Season 3 |
+| Build | **13.40** |
+| CL | 14113327 |
+| Unreal Engine | 4.25 |
+| Platform | Windows (a 13.40 az utolsó macOS build is, így macOS is szóba jöhet) |
+
+## Stack (Rust-first)
+
+| Terület | Eszköz |
+|---|---|
+| Launcher | Tauri 2 (Rust) + React/TypeScript UI |
+| Backend API | Rust + Axum + Tokio + SQLx |
+| CLI | Rust + clap |
+| Discord bot | Rust (serenity/poise) |
+| Weboldal | Next.js 16 + TypeScript + Tailwind CSS 4 |
+| Self-hosted komponensek (B) | Erbium / Reboot / FortExternalServer, backend, redirect – integráció a Rust launcherből |
+
+## Repo struktúra
+
+```
+starless/
+├─ Cargo.toml              # Rust workspace
+├─ Cargo.lock              # rögzített függőségek
+├─ rust-toolchain.toml     # stable + rustfmt + clippy
+├─ .github/workflows/      # CI (Rust: fmt, clippy, test, build; web: lint, build)
+├─ .vscode/                # ajánlott kiegészítők
+├─ crates/
+│  ├─ starless-core/       # közös logika: célverzió, build-felismerés, launcher (profilok, scan), hírek
+│  ├─ starless-cli/        # `starless` parancssori eszköz (target, scan, doctor)
+│  └─ starless-api/        # Axum API: /health, /api/v1/meta, /builds, /news, /news/{slug}
+├─ apps/
+│  └─ launcher/            # Tauri 2 launcher (React + TypeScript UI, Rust parancsok)
+├─ web/                    # Next.js 16 weboldal – magyar + angol, külön oldalak, hírek az API-ból
+│  ├─ app/[lang]/          # /hu és /en útvonalak (főoldal, hírek, letöltés, GYIK) + 404
+│  ├─ components/          # hero, szakaszok, roadmap, hírkártyák, GYIK, lábléc…
+│  ├─ content/news.json    # a hírek egyetlen forrása (magyar + angol) – a Rust core is ezt olvassa
+│  └─ lib/                 # i18n szótárak, hírkezelés, API-lekérés, segédfüggvények
+└─ docs/                   # projektdefiníció, roadmap, döntések, setup
+```
+
+## Gyors indítás (fejlesztéshez)
+
+Előfeltétel: Rust (rustup) + MSVC Build Tools Windows-on, valamint Node.js a weboldalhoz és a launcher UI-hoz. Részletes útmutató: [`docs/SETUP.md`](docs/SETUP.md).
+
+```powershell
+# Fordítás és tesztek
+cargo build
+cargo test
+
+# A célverzió kiírása
+cargo run -p starless-cli -- target
+
+# Egy build mappa vizsgálata
+cargo run -p starless-cli -- scan "C:\Games\Fortnite-13.40"
+
+# API indítása (http://127.0.0.1:8080/health)
+cargo run -p starless-api
+```
+
+### Launcher (Tauri 2)
+
+```powershell
+cd apps\launcher
+npm install
+npm run tauri dev     # fejlesztői ablak (Vite + Tauri)
+npm run tauri build   # produkciós exe + NSIS/MSI telepítő
+```
+
+Részletek: [`apps/launcher/README.md`](apps/launcher/README.md).
+
+### Weboldal (Next.js)
+
+```powershell
+cd web
+npm run dev      # http://localhost:3000 → /hu
+npm run build    # produkciós build (API nélkül is működik: helyi hírekre esik vissza)
+npm run lint
+```
+
+Ha az API is fut (`cargo run -p starless-api`), a build/oldal a híreket tőle kéri (`STARLESS_API_URL`, alapból `http://127.0.0.1:8080`). Részletek: [`web/README.md`](web/README.md). Ha a PowerShell nem engedi az `npm`-et, használd az `npm.cmd`-t vagy a `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` parancsot.
+
+## Állapot
+
+- [x] Projektnév, célverzió, sorrend, stack rögzítése
+- [x] Projektdefiníció, roadmap, döntési napló, setup útmutató
+- [x] Rust workspace váz (core, CLI, API) – `cargo build`, `test`, `clippy`, `fmt` zöld
+- [x] Rust toolchain + Git + VS Code + Build Tools telepítve
+- [x] CI workflow és VS Code ajánlások a repóban (Rust + web job)
+- [x] Weboldal v0 – Next.js + Tailwind landing (`web/`)
+- [x] Weboldal v2 – külön oldalak, magyar + angol nyelv, hírek az API-ból (fallback: helyi JSON), saját 404
+- [ ] Weboldal deploy (Vercel / Cloudflare Pages) – a felhasználó Vercel-bejelentkezése kell hozzá
+- [x] Launcher v0 – Tauri 2 + Rust (`apps/launcher`), helyben legyártott NSIS/MSI telepítővel
+- [ ] Launcher nyilvános kiadása (GitHub Release + letöltési link a weboldalon)
+- [x] Rust API hírekkel (`/api/v1/news`, `/api/v1/news/{slug}`) és a weboldal bekötése
+- [ ] GitHub repo létrehozása és első push (a lokális repó kész, commit és remote még nincs)
+- [ ] SQLite + SQLx, CLI-bővítés, launcher–API összekötés (A3 hátralévő része)
+- [ ] Self-hosted 13.40 lokális szerver (B szakasz)
+- [ ] Hosted alfa (C szakasz)
+
+## Jogi megjegyzés
+
+A Starless nem terjeszt Fortnite játékfájlokat, és nem értékesít Epic-tartalmat. A launcher csak a felhasználó saját, jogszerűen birtokolt telepítését kezeli. A „Fortnite” és a hozzá kapcsolódó márkajelzések az Epic Games tulajdonát képezik. Minden felhasznált nyílt forrású komponens licencét tiszteletben tartjuk és feltüntetjük.

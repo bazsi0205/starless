@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
+
+  --color-abyss-950: #03050c;
+  --color-abyss-900: #060a15;
+  --color-abyss-800: #0a1120;
+  --color-abyss-700: #101a30;
+
+  --color-glow-100: #e0f2fe;
+  --color-glow-200: #bae6fd;
+  --color-glow-300: #7dd3fc;
+  --color-glow-400: #38bdf8;
+  --color-glow-500: #0ea5e9;
+  --color-glow-600: #0284c7;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+  }
+
+  body {
+    background-color: #03050c;
+    color: #e2e8f0;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: rgba(56, 189, 248, 0.35);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid #7dd3fc;
+    outline-offset: 3px;
+    border-radius: 0.5rem;
+  }
+}
+
+/* ---------- Háttér és dekoráció ---------- */
+
+.sky-gradient {
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      rgba(14, 165, 233, 0.22) 0%,
+      rgba(6, 10, 21, 0) 55%
+    ),
+    radial-gradient(
+      60% 50% at 85% 15%,
+      rgba(99, 102, 241, 0.16) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      50% 45% at 8% 25%,
+      rgba(34, 211, 238, 0.12) 0%,
+      transparent 60%
+    ),
+    linear-gradient(180deg, #050913 0%, #04070f 45%, #03050c 100%);
+}
+
+.grid-overlay {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 75% 60% at 50% 35%,
+    black 25%,
+    transparent 75%
+  );
+  mask-image: radial-gradient(
+    ellipse 75% 60% at 50% 35%,
+    black 25%,
+    transparent 75%
+  );
+}
+
+.glass {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.72) 0%,
+    rgba(8, 13, 26, 0.82) 100%
+  );
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.text-gradient-glow {
+  background: linear-gradient(
+    100deg,
+    #e0f2fe 0%,
+    #7dd3fc 36%,
+    #38bdf8 62%,
+    #818cf8 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- Finom animációk ---------- */
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes pulse-ring {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes drift-reverse {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.motion-float-slower {
+  animation: float-slow 13s ease-in-out infinite;
+}
+
+.motion-pulse-soft {
+  animation: pulse-soft 2.6s ease-in-out infinite;
+}
+
+.motion-pulse-ring {
+  animation: pulse-ring 6s ease-in-out infinite;
+}
+
+.motion-drift {
+  animation: drift 26s linear infinite;
+}
+
+.motion-drift-reverse {
+  animation: drift-reverse 34s linear infinite;
+}
+
+.faq-item[open] .faq-icon {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .motion-float-slower,
+  .motion-pulse-soft,
+  .motion-pulse-ring,
+  .motion-drift,
+  .motion-drift-reverse {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

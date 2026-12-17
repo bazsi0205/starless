@@ -1,0 +1,33 @@
+[package]
+name = "starless-launcher"
+version = "0.1.0"
+description = "Starless Launcher – Chapter 2 Season 3 (13.40)"
+authors = ["Starless közösség"]
+edition = "2021"
+rust-version = "1.80"
+publish = false
+
+# A launcher saját workspace (nem tagja a gyökér Cargo workspace-nek), mert
+# Tauri-specifikus release profilt és saját függőségi gráfot használ.
+[workspace]
+
+[lib]
+name = "starless_launcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+starless-core = { path = "../../../crates/starless-core" }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

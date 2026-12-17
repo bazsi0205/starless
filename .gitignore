@@ -1,0 +1,23 @@
+# Rust
+/target
+**/*.rs.bk
+
+# Node / JS
+**/node_modules
+**/.next
+**/dist
+**/out
+
+# Tauri
+**/src-tauri/target
+**/src-tauri/gen
+
+# Környezet / titkok
+.env
+.env.*
+!.env.example
+
+# Egyéb
+.DS_Store
+Thumbs.db
+*.log

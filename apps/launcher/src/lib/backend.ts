@@ -1,0 +1,257 @@
+import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+
+import type {
+  BuildInfo,
+  LaunchResult,
+  LauncherSnapshot,
+  Profile,
+  ScannedBuild,
+} from "./types";
+
+/**
+ * Minden backend-hívás egy helyen.
+ *
+ * Ha valódi Tauri ablakban futunk, a Rust parancsokat hívja (`invoke`).
+ * Böngészős előnézetben (`npm run dev`, Tauri nélkül) egy egyszerű demó
+ * implementációt használ, hogy a felület kipróbálható legyen. Élesben
+ * soha nem a demó ág fut, mert a Tauri mindig injektálja a
+ * `__TAURI_INTERNALS__` objektumot.
+ */
+export const isTauri =
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+/* ------------------------------------------------------------------ */
+/* Demó mód (csak böngészős előnézethez)                               */
+/* ------------------------------------------------------------------ */
+
+const DEMO_TARGET: BuildInfo = {
+  id: "13.40",
+  chapter: 2,
+  season: 3,
+  season_name: "Chapter 2 Season 3",
+  cl: 14113327,
+  unreal: "4.25",
+  platforms: ["Windows", "macOS"],
+  is_target: true,
+};
+
+const DEMO_ROOT = "C:\\Games\\Fortnite-13.40";
+const DEMO_EXE = `${DEMO_ROOT}\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe`;
+
+const demoState: LauncherSnapshot = {
+  target: DEMO_TARGET,
+  settings: {
+    profiles: [
+      {
+        id: "demo-1",
+        name: "Fortnite 13.40",
+        path: DEMO_ROOT,
+        executable: DEMO_EXE,
+        extraArgs: "",
+        buildId: "13.40",
+        isTarget: true,
+      },
+    ],
+    selectedProfileId: "demo-1",
+  },
+  running: [],
+  settingsPath: "C:\\Users\\Demo\\AppData\\Roaming\\hu.starless.launcher\\settings.json",
+  appVersion: "0.1.0 · böngészős előnézet",
+};
+
+function demoDelay(ms = 220): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function cloneSnapshot(): LauncherSnapshot {
+  return structuredClone(demoState);
+}
+
+function demoScan(path: string): ScannedBuild {
+  const trimmed = path.trim();
+  if (!trimmed) {
+    throw "Add meg a Fortnite mappájának útvonalát.";
+  }
+  const normalized = trimmed.replace(/\//g, "\\");
+  const lower = normalized.toLowerCase();
+  // Böngészőben nem tudjuk fájlrendszert olvasni: a "fortnite" szóból és a
+  // verziószámból következtetünk, hogy a felület minden állapota kipróbálható legyen.
+  const looksLikeFortnite =
+    lower.includes("fortnite") || lower.endsWith("fortniteclient-win64-shipping.exe");
+  const root = lower.endsWith(".exe")
+    ? normalized.slice(0, normalized.lastIndexOf("\\"))
+    : normalized;
+  const match = normalized.match(/(?:^|[^0-9a-z])(\d{1,2}\.\d{1,2})(?:[^0-9a-z]|$)/i);
+  const buildId = match ? match[1] : null;
+
+  return {
+    path: root,
+    executable: looksLikeFortnite
+      ? `${root}\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe`
+      : null,
+    buildId,
+    isTarget: buildId === "13.40",
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Publikus API                                                        */
+/* ------------------------------------------------------------------ */
+
+export async function loadSnapshot(): Promise<LauncherSnapshot> {
+  if (!isTauri) {
+    await demoDelay(150);
+    return cloneSnapshot();
+  }
+  return invoke<LauncherSnapshot>("get_snapshot");
+}
+
+export async function scanPath(path: string): Promise<ScannedBuild> {
+  if (!isTauri) {
+    await demoDelay(260);
+    return demoScan(path);
+  }
+  return invoke<ScannedBuild>("scan_path", { path });
+}
+
+export async function addProfile(
+  name: string,
+  path: string,
+): Promise<LauncherSnapshot> {
+  if (!isTauri) {
+    await demoDelay();
+    const scan = demoScan(path);
+    if (!scan.executable) {
+      throw "Ebben a mappában nem található FortniteClient-Win64-Shipping.exe. Válaszd ki a Fortnite telepítési mappáját, vagy közvetlenül a játék exe-jét.";
+    }
+    const duplicate = demoState.settings.profiles.some(
+      (profile) => profile.path.toLowerCase() === scan.path.toLowerCase(),
+    );
+    if (duplicate) {
+      throw "Ez a mappa már szerepel a profilok között.";
+    }
+    const fallbackName =
+      scan.path.split("\\").filter(Boolean).pop() ?? "Fortnite";
+    const profile: Profile = {
+      id: `demo-${Date.now()}`,
+      name: name.trim() || (scan.buildId ? `Fortnite ${scan.buildId}` : fallbackName),
+      path: scan.path,
+      executable: scan.executable,
+      extraArgs: "",
+      buildId: scan.buildId,
+      isTarget: scan.isTarget,
+    };
+    demoState.settings.profiles.push(profile);
+    demoState.settings.selectedProfileId = profile.id;
+    return cloneSnapshot();
+  }
+  return invoke<LauncherSnapshot>("add_profile", { name, path });
+}
+
+export async function updateProfile(
+  id: string,
+  name: string,
+  extraArgs: string,
+): Promise<LauncherSnapshot> {
+  if (!isTauri) {
+    await demoDelay(120);
+    const profile = demoState.settings.profiles.find((item) => item.id === id);
+    if (!profile) throw "A profil nem található.";
+    if (!name.trim()) throw "A profil neve nem lehet üres.";
+    profile.name = name.trim();
+    profile.extraArgs = extraArgs.trim();
+    return cloneSnapshot();
+  }
+  return invoke<LauncherSnapshot>("update_profile", { id, name, extraArgs });
+}
+
+export async function rescanProfile(id: string): Promise<LauncherSnapshot> {
+  if (!isTauri) {
+    await demoDelay(180);
+    return cloneSnapshot();
+  }
+  return invoke<LauncherSnapshot>("rescan_profile", { id });
+}
+
+export async function removeProfile(id: string): Promise<LauncherSnapshot> {
+  if (!isTauri) {
+    await demoDelay(120);
+    if (demoState.running.includes(id)) {
+      throw "A profil fut, előbb állítsd le a játékot.";
+    }
+    demoState.settings.profiles = demoState.settings.profiles.filter(
+      (profile) => profile.id !== id,
+    );
+    if (demoState.settings.selectedProfileId === id) {
+      demoState.settings.selectedProfileId =
+        demoState.settings.profiles[0]?.id ?? null;
+    }
+    return cloneSnapshot();
+  }
+  return invoke<LauncherSnapshot>("remove_profile", { id });
+}
+
+export async function selectProfile(id: string): Promise<LauncherSnapshot> {
+  if (!isTauri) {
+    await demoDelay(60);
+    if (!demoState.settings.profiles.some((profile) => profile.id === id)) {
+      throw "A profil nem található.";
+    }
+    demoState.settings.selectedProfileId = id;
+    return cloneSnapshot();
+  }
+  return invoke<LauncherSnapshot>("select_profile", { id });
+}
+
+export async function launchProfile(id: string): Promise<LaunchResult> {
+  if (!isTauri) {
+    await demoDelay(350);
+    const profile = demoState.settings.profiles.find((item) => item.id === id);
+    if (!profile) throw "A profil nem található.";
+    if (!profile.executable) {
+      throw "Nem található a játék futtatható fájlja (FortniteClient-Win64-Shipping.exe).";
+    }
+    if (demoState.running.includes(id)) throw "Ez a profil már fut.";
+    demoState.running = [...demoState.running, id];
+    return {
+      snapshot: cloneSnapshot(),
+      pid: 4200 + Math.floor(Math.random() * 600),
+      executable: profile.executable,
+      args: profile.extraArgs.split(/\s+/).filter(Boolean),
+    };
+  }
+  return invoke<LaunchResult>("launch_profile", { id });
+}
+
+export async function stopProfile(id: string): Promise<LauncherSnapshot> {
+  if (!isTauri) {
+    await demoDelay(200);
+    if (!demoState.running.includes(id)) throw "Ez a profil éppen nem fut.";
+    demoState.running = demoState.running.filter((item) => item !== id);
+    return cloneSnapshot();
+  }
+  return invoke<LauncherSnapshot>("stop_profile", { id });
+}
+
+export async function getRunningProfiles(): Promise<string[]> {
+  if (!isTauri) {
+    return [...demoState.running];
+  }
+  return invoke<string[]>("get_running_profiles");
+}
+
+export async function pickDirectory(): Promise<string | null> {
+  if (!isTauri) {
+    await demoDelay(150);
+    return DEMO_ROOT;
+  }
+  const selected = await open({
+    directory: true,
+    multiple: false,
+    title: "Válaszd ki a Fortnite mappáját",
+  });
+  return typeof selected === "string" ? selected : null;
+}
