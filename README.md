@@ -46,8 +46,8 @@ starless/
 ├─ .vscode/                # ajánlott kiegészítők
 ├─ crates/
 │  ├─ starless-core/       # közös logika: célverzió, build-felismerés, launcher (profilok, scan), hírek
-│  ├─ starless-cli/        # `starless` parancssori eszköz (target, scan, doctor)
-│  └─ starless-api/        # Axum API: /health, /api/v1/meta, /builds, /news, /news/{slug}
+│  ├─ starless-cli/        # `starless` parancssori eszköz (target, scan, doctor, news)
+│  └─ starless-api/        # Axum + SQLite (SQLx): /health, /api/v1/{meta,builds,news}
 ├─ apps/
 │  └─ launcher/            # Tauri 2 launcher (React + TypeScript UI, Rust parancsok)
 ├─ web/                    # Next.js 16 weboldal – magyar + angol, külön oldalak, hírek az API-ból
@@ -73,9 +73,15 @@ cargo run -p starless-cli -- target
 # Egy build mappa vizsgálata
 cargo run -p starless-cli -- scan "C:\Games\Fortnite-13.40"
 
-# API indítása (http://127.0.0.1:8080/health)
+# A legfrissebb hírek listázása (magyarul / angolul)
+cargo run -p starless-cli -- news --limit 3
+cargo run -p starless-cli -- news --lang en
+
+# API indítása (http://127.0.0.1:8080/health) – első induláskor létrehozza a starless.db-t
 cargo run -p starless-api
 ```
+
+Az API környezeti változói: `STARLESS_DB_PATH` (alapból `starless.db` a munkakönyvtárban) és `STARLESS_BIND` (alapból `127.0.0.1:8080`; pl. `0.0.0.0:8080`, ha másik gépről is el kell érni).
 
 ### Launcher (Tauri 2)
 
@@ -112,8 +118,10 @@ Ha az API is fut (`cargo run -p starless-api`), a build/oldal a híreket tőle k
 - [x] Launcher v0 – Tauri 2 + Rust (`apps/launcher`), helyben legyártott NSIS/MSI telepítővel
 - [ ] Launcher nyilvános kiadása (GitHub Release + letöltési link a weboldalon)
 - [x] Rust API hírekkel (`/api/v1/news`, `/api/v1/news/{slug}`) és a weboldal bekötése
-- [ ] GitHub repo létrehozása és első push (a lokális repó kész, commit és remote még nincs)
-- [ ] SQLite + SQLx, CLI-bővítés, launcher–API összekötés (A3 hátralévő része)
+- [x] SQLite + SQLx adatbázis az API mögött (migrációk, hírek és buildek a DB-ből); CLI `news` parancs
+- [x] Éles weboldal Vercelen: https://web-balazs-projects1.vercel.app (magyar `/hu`, angol `/en`)
+- [ ] GitHub repo létrehozása és első push (a lokális repó kész, remote még nincs)
+- [ ] Admin/CRUD és a launcher–API összekötése (A3 hátralévő része)
 - [ ] Self-hosted 13.40 lokális szerver (B szakasz)
 - [ ] Hosted alfa (C szakasz)
 

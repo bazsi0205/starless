@@ -56,3 +56,10 @@
 - **Döntés:** A weboldal magyar (`/hu`) és angol (`/en`) útvonalakon érhető el, külön oldalakkal (hírek, letöltés, GYIK). A hírek egyetlen forrása a `web/content/news.json` (magyar és angol szöveg + slug), amit a Rust API a `/api/v1/news` végponton szolgál ki. A Next.js oldal `"use cache"`-sel kéri az API-t, és ha az nem érhető el, a beépített JSON-másolatra esik vissza.
 - **Indoklás:** Egy helyen szerkeszthető mindkét nyelv, a weboldal API nélkül is statikusan buildelhető (pl. Vercelre), és az API fejlesztésekor azonnal látszik az összeköttetés.
 - **Következmények:** Új hírt a `news.json`-ba kell felvenni, mindkét nyelvű szöveggel és sluggal; a weboldal jelvénye (`Hírek forrása`) mutatja, hogy az API-ból vagy a helyi tartalomból jött-e az adat.
+
+## ADR-007 – SQLite + SQLx az API mögött
+
+- **Dátum:** 2026.12.17.
+- **Döntés:** A `starless-api` SQLite adatbázist használ SQLx-szel (`crates/starless-api/migrations/`, alapértelmezett fájl: `starless.db`, `STARLESS_DB_PATH`-tal átírható). A hírek (`news`), buildek (`builds`) és metaadatok (`meta`) táblákból szolgál ki. Induláskor a beépített `web/content/news.json` és a `target_build_info()` `UPSERT`-tel szinkronizálódik az adatbázisba, így a DB nem tud "elavulni", amíg a JSON a forrás.
+- **Indoklás:** A roadmap A3 lépése az adatbázis bekötése; ez adja meg a későbbi admin/CRUD és a launcher–API adatcsere alapját. A JSON→DB szinkron miatt a weboldal buildje és a fejlesztés nem törik el, ha valaki még nem futtatott migrációt.
+- **Következmények:** Az API válaszformátuma nem változott (a weboldal és a tesztek kompatibilisek). A kézzel felvett, JSON-ban nem szereplő hírek megmaradnak. A migrációkat a build beágyazza (`sqlx::migrate!`), külön futtatás nem kell. A `*.db*` fájlok a `.gitignore`-ban vannak.

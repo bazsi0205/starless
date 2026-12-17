@@ -2,7 +2,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use starless_core::{guess_build_id, is_target_build, target_build_info, TARGET_BUILD};
+use starless_core::{
+    guess_build_id, is_target_build, news_catalog, target_build_info, TARGET_BUILD,
+};
 
 #[derive(Parser)]
 #[command(name = "starless", version, about = "Starless parancssori eszközök")]
@@ -22,6 +24,15 @@ enum Commands {
     },
     /// Környezet-ellenőrzés
     Doctor,
+    /// A legfrissebb hírek listázása a beépített katalógusból
+    News {
+        /// Nyelv: hu vagy en
+        #[arg(long, default_value = "hu", value_parser = ["hu", "en"])]
+        lang: String,
+        /// Legfeljebb ennyi hír jelenjen meg
+        #[arg(long, default_value_t = 5)]
+        limit: usize,
+    },
 }
 
 fn main() -> ExitCode {
@@ -68,6 +79,31 @@ fn main() -> ExitCode {
             println!(
                 "- További ellenőrzések (Fortnite build, backend, redirect) a launcherben lesznek."
             );
+        }
+        Commands::News { lang, limit } => {
+            let catalog = news_catalog();
+            let prefix = if lang == "en" { "en/news" } else { "hu/hirek" };
+            println!(
+                "Starless hírek – {} db, frissítve: {}",
+                catalog.items.len(),
+                catalog.updated
+            );
+            for item in catalog.items.iter().take(limit) {
+                println!(
+                    "- {} [{}] {}",
+                    item.date,
+                    item.tag.pick(&lang),
+                    item.title.pick(&lang)
+                );
+                println!("  /{prefix}/{}", item.slug_for(&lang));
+            }
+            if limit < catalog.items.len() {
+                println!(
+                    "(további {} hír: `starless news --limit {}`)",
+                    catalog.items.len() - limit,
+                    catalog.items.len()
+                );
+            }
         }
     }
 

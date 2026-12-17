@@ -21,3 +21,8 @@
 .DS_Store
 Thumbs.db
 *.log
+
+# SQLite (a starless-api helyi adatbázisa)
+*.db
+*.db-shm
+*.db-wal

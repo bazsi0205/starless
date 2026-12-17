@@ -49,11 +49,12 @@
 ### A3 – Saját Rust API + CLI (3–4 hét) ← *most itt tartunk*
 
 - [x] `starless-api`: `/health`, `/api/v1/meta`, `/api/v1/builds`, `/api/v1/news`, `/api/v1/news/{slug}` (v0 kész)
-- [ ] SQLite + SQLx bekötése, migrációk, hírek és buildek adatbázisból
+- [x] SQLite + SQLx bekötése, migrációk (`crates/starless-api/migrations/`), hírek és buildek adatbázisból – a beépített JSON és a célverzió induláskor szinkronizálódik a `starless.db`-be
+- [ ] Hírek/buildek szerkesztése az adatbázisból (admin/CRUD, a JSON kiváltása)
 - [x] `starless-cli`: `target`, `scan`, `doctor` (v0 kész)
-- [ ] `starless-cli` bővítése
+- [x] `starless-cli` bővítése: `starless news [--lang hu|en] [--limit N]`
 - [ ] Launcher és weboldal összekötése az API-val – a weboldal már az API-ból olvassa a híreket (fallback: helyi JSON); a launcher bekötése még hátravan
-- [x] Alap tesztek (`cargo test`), CI (GitHub Actions: Rust fmt/clippy/test/build + web lint/build)
+- [x] Alap tesztek (`cargo test` – 19 teszt), CI (GitHub Actions: Rust fmt/clippy/test/build + web lint/build)
 
 **Kész, ha:** a launcher az API-ból tölti a híreket és a build metaadatokat, és a CI zöld.
 
