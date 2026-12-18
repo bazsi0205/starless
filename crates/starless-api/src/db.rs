@@ -361,7 +361,7 @@ mod tests {
     fn sample_item() -> NewsItem {
         NewsItem {
             id: "teszt-hir".into(),
-            date: "2026-12-17".into(),
+            date: "2026-12-19".into(),
             tag: LocalizedText {
                 hu: "Teszt".into(),
                 en: "Test".into(),
@@ -444,7 +444,7 @@ mod tests {
             .expect("keresés")
             .expect("megvan");
         assert_eq!(found, item);
-        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 6);
+        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 7);
 
         // Duplikált id vagy slug nem szúrható be.
         let duplicate = insert_news(&pool, &item).await.expect_err("ütközés");
@@ -483,7 +483,7 @@ mod tests {
             .await
             .expect("keresés")
             .is_none());
-        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 5);
+        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 6);
     }
 
     #[tokio::test]
@@ -506,7 +506,7 @@ mod tests {
             .expect("keresés")
             .expect("megvan");
         assert_eq!(stored.title.hu, "Kézzel szerkesztett cím");
-        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 6);
+        assert_eq!(load_news(&pool).await.expect("hírek").items.len(), 7);
 
         // Reseed: a beépített hír visszaáll, a csak DB-ben lévő hír megmarad.
         reseed(&pool).await.expect("reseed");
@@ -516,7 +516,7 @@ mod tests {
             .expect("megvan");
         assert_eq!(restored.title.hu, original.title.hu);
         let catalog = load_news(&pool).await.expect("hírek");
-        assert_eq!(catalog.items.len(), 6);
+        assert_eq!(catalog.items.len(), 7);
         assert_eq!(catalog.updated, news_catalog().updated);
         assert_eq!(load_builds(&pool).await.expect("buildek").len(), 1);
     }

@@ -21,7 +21,7 @@
 - [x] Rust toolchain (rustup 1.29.3, Rust 1.100.1, MSVC Build Tools), Git 2.56, VS Code (+ rust-analyzer, Even Better TOML, CodeLLDB), Node.js 26
 - [x] `cargo build`, `cargo test`, `cargo clippy`, `cargo fmt` sikeres a workspace-en
 - [x] CI workflow és VS Code ajánlások a repóban
-- [ ] GitHub repo és GitHub Projects (lokális git init kész; távoli repó még nincs)
+- [x] GitHub repo és első push: https://github.com/bazsi0205/starless (publikus, CI zöld; GitHub Projects később)
 - [ ] Rust alapok: Rustlings első fejezetei
 - [ ] Projektdefiníció és döntési napló átnézése
 
@@ -42,11 +42,12 @@
 - [x] `apps/launcher` Tauri 2 projekt, „Starless” ablak, design
 - [x] Rust parancsok: build mappa szkennelése, 13.40 felismerése (`starless-core`), beállítások mentése
 - [x] Build lista, profilok, indítás gomb (exe futtatása), napló
-- [x] Első release build (NSIS/MSI) – helyben elkészült (`Starless_0.1.0_x64-setup.exe`, `Starless_0.1.0_x64_en-US.msi`); a nyilvános letöltés (GitHub Release) még nincs kirakva
+- [x] Első release build (NSIS/MSI) – helyben elkészült (`Starless_0.1.0_x64-setup.exe`, `Starless_0.1.0_x64_en-US.msi`)
+- [x] Nyilvános kiadás: GitHub Release [`v0.1.0`](https://github.com/bazsi0205/starless/releases/tag/v0.1.0) (NSIS, MSI, `SHA256SUMS.txt`) + közvetlen letöltési linkek a weboldalon (a telepítő aláírás nélküli, SmartScreen-figyelmeztetéssel)
 
 **Kész, ha:** a launcher elindít egy 13.40-es Fortnite exe-t a megadott mappából. ✅ (teljesült)
 
-### A3 – Saját Rust API + CLI (3–4 hét) ← *most itt tartunk*
+### A3 – Saját Rust API + CLI (3–4 hét) (kész)
 
 - [x] `starless-api`: `/health`, `/api/v1/meta`, `/api/v1/builds`, `/api/v1/news`, `/api/v1/news/{slug}` (v0 kész)
 - [x] SQLite + SQLx bekötése, migrációk (`crates/starless-api/migrations/`), hírek és buildek adatbázisból – a beépített JSON és a célverzió első induláskor szinkronizálódik a `starless.db`-be
@@ -70,15 +71,18 @@
 
 ## B szakasz – Self-hosted 13.40
 
-### B0 – Komponensek kiválasztása (1 hét)
+### B0 – Komponensek kiválasztása (1 hét) ← *most itt tartunk*
 
-- [ ] Erbium (S3–S29) kipróbálása 13.40-nel
-- [ ] Reboot (S3–S19) kipróbálása 13.40-nel
-- [ ] FortExternalServer `season-13` ág értékelése (13.40, CL 14113327, Windows + macOS, botok és főellenségek)
-- [ ] Backend jelöltek: LawinServerV2, Reload, Nexa; redirect: Sinum, Tellurium, Paradise
-- [ ] Licencek, támogatottság, stabilitás dokumentálása
+- [x] Jelöltek kutatása és összehasonlító táblázat: [`B0-KOMPONENSEK.md`](B0-KOMPONENSEK.md) (licencek, támogatottság, stabilitás, szerepkörök)
+- [x] Elsődleges és tartalék választás dokumentálása (ADR-009)
+- [x] FortExternalServer `season-13` forrásból lefordítva VS 2022 Build Tools `v143` override-dal (`FortExternalServer.exe`, 331 KB) – a játékfuttatás még hátra
+- [ ] FortExternalServer `season-13` (13.40, CL 14113327) kipróbálása saját, jogszerűen birtokolt 13.40-es telepítéssel
+- [ ] Erbium (S3–S19) kipróbálása 13.40-nel
+- [ ] Reboot 3.0 (S3–S15) kipróbálása 13.40-nel
+- [ ] Backend jelöltek élő értékelése: LawinServerV2, Reload, Nexa (licenc nélküli jelöltek nem kerülnek be a terjesztésbe)
+- [ ] Redirect jelöltek élő értékelése: Tellurium, Sinum, Paradise (licenc nélküli jelölt kerülendő)
 
-**Kész, ha:** van egy rövid összehasonlító táblázat és egy elsődleges választás.
+**Kész, ha:** van egy rövid összehasonlító táblázat és egy elsődleges választás. ✅ (az összehasonlítás és a választás megvan; a gyakorlati 13.40-es tesztek a B1 első lépései)
 
 ### B1 – Lokális szerver összerakása (1–3 hét)
 

@@ -174,17 +174,17 @@ export const hu = {
           {
             status: "done",
             title: "A1 · Weboldal",
-            detail: "Kétnyelvű oldal külön Hírek, Letöltés és GYIK oldalakkal (deploy hátravan)",
+            detail: "Kétnyelvű oldal külön Hírek, Letöltés és GYIK oldalakkal (Vercelen)",
           },
           {
             status: "done",
             title: "A2 · Launcher v0",
-            detail: "Tauri 2 + Rust: profilok, scan, indítás, leállítás (forrásból)",
+            detail: "Tauri 2 + Rust launcher, nyilvános telepítővel",
           },
           {
-            status: "current",
+            status: "done",
             title: "A3 · API + CLI",
-            detail: "Hírek az API-ból, SQLite, CLI bővítés",
+            detail: "Hír-CRUD, SQLite, launcher–API összekötés",
           },
           {
             status: "planned",
@@ -201,9 +201,9 @@ export const hu = {
         tone: "next",
         steps: [
           {
-            status: "planned",
+            status: "current",
             title: "B0 · Komponensek",
-            detail: "Erbium, Reboot, FortExternalServer teszt",
+            detail: "Kutatás kész, 13.40-es tesztelés következik",
           },
           {
             status: "planned",
@@ -284,7 +284,7 @@ export const hu = {
       {
         question: "Honnan tudom letölteni a Starlesst?",
         answer:
-          "A Starless Launcher v0 már működik, és forrásból, saját gépen lefordítva ki is próbálható – a pontos lépések a Letöltés oldalon vannak. A hivatalos telepítő (NSIS/MSI) megjelenésekor a Hírekben és a Letöltés oldalon is jelezzük.",
+          "A Starless Launcher v0.1.0 letölthető a Letöltés oldalról (NSIS .exe és MSI), illetve a GitHub Releases oldalról. Ha inkább forrásból fordítanál, a lépések szintén a Letöltés oldalon vannak.",
       },
       {
         question: "Kell hozzá eredeti Fortnite telepítés?",
@@ -309,17 +309,17 @@ export const hu = {
       {
         question: "Hogyan segíthetek?",
         answer:
-          "Fejlesztéssel, teszteléssel, dokumentációval vagy közösségépítéssel. A Discord és a GitHub csatornák hamarosan nyílnak – addig kövessd a Híreket, és nézd meg, hol tartunk.",
+          "Fejlesztéssel, teszteléssel, dokumentációval vagy közösségépítéssel. A GitHub repó már nyilvános – a Discord hamarosan nyílik. Addig kövessd a Híreket, és nézd meg, hol tartunk.",
       },
     ],
   },
   cta: {
-    badge: "A2 kész · A3 folyamatban",
-    titleLead: "Kész a launcher –",
-    titleAccent: "jöhet az API és a CLI.",
+    badge: "A3 kész · B0 következik",
+    titleLead: "Kész a launcher és az API –",
+    titleAccent: "jöhet a 13.40 szerver.",
     titleTail: "",
-    text: "A Starless Launcher v0 forrásból már kipróbálható, a következő lépésben pedig az API-t és a CLI-t bővítjük, hogy a hírek és a buildadatok egy helyről érkezzenek. Addig nézd meg a letöltési útmutatót, és kövess minket a hírekben.",
-    primary: "Letöltési útmutató",
+    text: "A Starless Launcher v0.1.0 letölthető, a hírek pedig már az API-ból is érkeznek. A következő lépés a self-hosted 13.40 szerver komponenseinek kiválasztása és kipróbálása. Nézd meg a letöltést, és kövess minket a hírekben.",
+    primary: "Launcher letöltése",
     secondary: "Állapot megtekintése",
   },
   footer: {
@@ -329,6 +329,7 @@ export const hu = {
     legalText:
       "A Starless nem hivatalos, rajongói projekt, amely nem áll kapcsolatban az Epic Games-szel, és nem is támogatja vagy engedélyezi az Epic Games. A „Fortnite” és a kapcsolódó márkajelzések az Epic Games tulajdonát képezik. A Starless nem terjeszt és nem értékesít Fortnite játékfájlokat; a launcher csak a felhasználó saját, jogszerűen birtokolt telepítését kezeli. A felhasznált nyílt forrású komponensek licencét tiszteletben tartjuk és feltüntetjük.",
     copyright: "Starless közösségi projekt. Nem minden jog fenntartva – a kód nyílt forrású.",
+    github: "GitHub",
     built: "Weboldal · Next.js + Tailwind",
   },
   newsPage: {
@@ -344,7 +345,7 @@ export const hu = {
   downloadPage: {
     eyebrow: "Letöltés",
     title: "Starless Launcher v0",
-    lead: "A launcher első működő változata elkészült. Nyilvános telepítő még nincs – addig forrásból fordíthatod le és próbálhatod ki a saját gépeden.",
+    lead: "A launcher első nyilvános változata letölthető. A telepítő Windows 10/11 64 biten fut, és a saját, jogszerűen birtokolt 13.40-es telepítésedet kezeli.",
     sourceTitle: "Forrásból fordítva",
     sourceBadge: "Elérhető",
     sourceDescription:
@@ -376,10 +377,16 @@ export const hu = {
     sourceNote:
       "A launcher nem tölt le és nem módosít játékfájlokat: a saját, jogszerűen birtokolt 13.40-es telepítésedet használja.",
     installerTitle: "Hivatalos telepítő",
-    installerBadge: "Hamarosan",
+    installerBadge: "Elérhető",
+    installerVersion: "v0.1.0 · Windows 10/11 (64 bit) · NSIS és MSI",
     installerDescription:
-      "A nyilvános letöltési link és a kész telepítő még készül. Amint elérhető, itt és a Hírekben is jelezzük.",
-    installerNote: "Addig is a forrásból fordított változat ugyanazt tudja.",
+      "Töltsd le az ajánlott NSIS telepítőt, vagy válaszd az MSI csomagot. A kiadás a Hírek ablakot is tartalmazza, az ellenőrző összegek pedig a GitHubon elérhetők.",
+    installerDownload: "Telepítő letöltése (.exe)",
+    installerMsi: "MSI letöltése",
+    installerChecksums: "SHA-256 ellenőrző összegek",
+    installerReleaseNotes: "Kiadási jegyzetek a GitHubon",
+    installerNote:
+      "A telepítő még nincs digitálisan aláírva, ezért a SmartScreen figyelmeztethet: „További információ” → „Futtatás mindenképp”. A forrásból fordítás továbbra is működik.",
     featuresTitle: "Mit tud a launcher v0?",
     features: [
       "Megkeresi a FortniteClient-Win64-Shipping.exe fájlt a kiválasztott mappában – vagy közvetlenül az exe útvonalát is megadhatod.",
@@ -388,6 +395,7 @@ export const hu = {
       "Indítja és leállítja a játékot, minden lépést naplóban mutat.",
       "A 13.40-től eltérő buildet is elindít, de sárga figyelmeztetéssel – a támogatott cél a 13.40.",
       "Tauri 2 + Rust: a logika a starless-core crate-ben van, így a CLI is ugyanazt használhatja.",
+      "Hírek ablak: a Starless API-ból tölti a híreket és a célverzió metaadatait, API nélkül beépített tartalommal.",
     ],
     limitsTitle: "Mit nem tesz?",
     limits: [

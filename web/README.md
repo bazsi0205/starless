@@ -143,7 +143,7 @@ A hírlekérés `"use cache"` + `cacheLife("minutes")` + `cacheTag("news")` alat
 - A `lib/news-feed.ts` szerveroldali modul; klienskomponens ne importálja. A `lib/news.ts` kliensből is biztonságosan használható (csak típusok, fordítás, dátumformázás).
 - A betűtípusokat a `next/font/google` build időben letölti és sajátként szolgálja ki.
 - **Nincs Fortnite-kép vagy -hanganyag** az oldalon – minden dekoráció CSS/SVG. Ez szándékos: nem terjesztünk Epic-tartalmat.
-- A nyilvános telepítő letöltése a letöltés oldalon egyelőre „hamarosan” állapotú; addig a forrásból fordítás lépései látszanak.
+- A nyilvános telepítő a GitHub Releases oldalról tölthető le (NSIS `.exe` és MSI, SHA-256 ellenőrző összegekkel); a Letöltés oldal közvetlen linkeket mutat. A forrásból fordítás lépései is elérhetők maradnak.
 
 ## Deploy
 

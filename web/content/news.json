@@ -1,6 +1,35 @@
 {
-  "updated": "2026-12-16",
+  "updated": "2026-12-18",
   "items": [
+    {
+      "id": "launcher-v0-1-0",
+      "date": "2026-12-18",
+      "tag": { "hu": "Kiadás", "en": "Release" },
+      "slug": {
+        "hu": "letoltheto-a-starless-launcher-v0-1-0",
+        "en": "starless-launcher-v0-1-0-download"
+      },
+      "title": {
+        "hu": "Letölthető a Starless Launcher v0.1.0",
+        "en": "Starless Launcher v0.1.0 is available"
+      },
+      "excerpt": {
+        "hu": "Elkészült az első nyilvános telepítő: NSIS .exe és MSI, SHA-256 ellenőrző összeggel, GitHub Release-ből.",
+        "en": "The first public installers are here: NSIS .exe and MSI with SHA-256 checksums, available from GitHub Releases."
+      },
+      "body": {
+        "hu": [
+          "Megjelent a Starless Launcher első nyilvános kiadása (v0.1.0). A GitHub Release oldaláról letölthető az ajánlott NSIS telepítő (Starless_0.1.0_x64-setup.exe), illetve az MSI csomag; az ellenőrző összegek a SHA256SUMS.txt fájlban vannak.",
+          "A kiadás tartalmazza a Hírek ablakot is: a launcher a Starless API-ból tölti a híreket és a célverzió metaadatait, API nélkül pedig a beépített tartalomra esik vissza. A telepítő Windows 10/11 64 biten fut, WebView2 Runtime szükséges hozzá.",
+          "A telepítő még nincs digitálisan aláírva, ezért a Windows SmartScreen figyelmeztethet – a „További információ” → „Futtatás mindenképp” útvonalon lehet folytatni. A launcher továbbra sem tölt le és nem módosít játékfájlokat; a saját, jogszerűen birtokolt 13.40-es telepítésedet kezeli. A következő mérföldkő a B0: a self-hosted 13.40 szerver komponenseinek kiválasztása."
+        ],
+        "en": [
+          "The first public release of the Starless Launcher (v0.1.0) is here. Download the recommended NSIS installer (Starless_0.1.0_x64-setup.exe) or the MSI package from the GitHub Release page; the checksums are in SHA256SUMS.txt.",
+          "This release includes the News window: the launcher loads news and target-build metadata from the Starless API, and falls back to the bundled content when the API is unavailable. The installer runs on Windows 10/11 64-bit and requires the WebView2 Runtime.",
+          "The installer is not digitally signed yet, so Windows SmartScreen may warn you – continue via “More info” → “Run anyway”. The launcher still never downloads or modifies game files; it works with the copy of 13.40 you already own. Next milestone: B0, choosing the components of the self-hosted 13.40 server."
+        ]
+      }
+    },
     {
       "id": "launcher-v0",
       "date": "2026-12-16",

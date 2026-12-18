@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { routes, type Lang } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/types";
 import { getNavItems } from "@/lib/navigation";
+import { GITHUB_REPO_URL } from "@/lib/site";
 
 // A build statikus prerenderrel készül (cacheComponents), ezért itt nem
 // hívhatunk new Date()-et: az évszám kézzel frissítendő, ha eljön az új év.
@@ -66,13 +67,23 @@ export function SiteFooter({ lang, dict }: SiteFooterProps) {
           <p>
             © {year} {footer.copyright}
           </p>
-          <p className="inline-flex items-center gap-2">
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-              aria-hidden="true"
-            />
-            {footer.built}
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 font-medium text-slate-300 transition hover:text-white"
+            >
+              {footer.github}
+            </a>
+            <p className="inline-flex items-center gap-2">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                aria-hidden="true"
+              />
+              {footer.built}
+            </p>
+          </div>
         </div>
       </div>
     </footer>

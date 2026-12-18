@@ -66,7 +66,12 @@ export type DownloadCopy = {
   sourceNote: string;
   installerTitle: string;
   installerBadge: string;
+  installerVersion: string;
   installerDescription: string;
+  installerDownload: string;
+  installerMsi: string;
+  installerChecksums: string;
+  installerReleaseNotes: string;
   installerNote: string;
   featuresTitle: string;
   features: string[];
@@ -153,6 +158,7 @@ export type Dictionary = {
     legalLabel: string;
     legalText: string;
     copyright: string;
+    github: string;
     built: string;
   };
   newsPage: {

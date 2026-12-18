@@ -14,6 +14,8 @@ A **Starless** egy közösségi OG Fortnite (OGFN) projekt, amelynek célja, hog
 
 Részletek: [`docs/PROJEKTDEFINICIO.md`](docs/PROJEKTDEFINICIO.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/SETUP.md`](docs/SETUP.md)
 
+**Letöltés és linkek:** [Starless Launcher v0.1.0 – GitHub Release](https://github.com/bazsi0205/starless/releases/tag/v0.1.0) · [Éles weboldal](https://web-balazs-projects1.vercel.app) · [Forráskód a GitHubon](https://github.com/bazsi0205/starless)
+
 ## Célverzió
 
 | Mező | Érték |
@@ -152,16 +154,13 @@ A launcher „Hírek” ablaka szintén a Starless API-t kéri (`/api/v1/news` �
 - [x] Weboldal v0 – Next.js + Tailwind landing (`web/`)
 - [x] Weboldal v2 – külön oldalak, magyar + angol nyelv, hírek az API-ból (fallback: helyi JSON), saját 404
 - [ ] Weboldal deploy (Vercel / Cloudflare Pages) – a felhasználó Vercel-bejelentkezése kell hozzá
-- [x] Launcher v0 – Tauri 2 + Rust (`apps/launcher`), helyben legyártott NSIS/MSI telepítővel
-- [ ] Launcher nyilvános kiadása (GitHub Release + letöltési link a weboldalon)
-- [x] Rust API hírekkel (`/api/v1/news`, `/api/v1/news/{slug}`) és a weboldal bekötése
-- [x] SQLite + SQLx adatbázis az API mögött (migrációk, hírek és buildek a DB-ből); CLI `news` parancs
 - [x] Weboldal deploy Vercelen: https://web-balazs-projects1.vercel.app (magyar `/hu`, angol `/en`; amíg nincs hosztolt API, „Helyi tartalom” jelvénnyel)
-- [ ] GitHub repo létrehozása és első push (a lokális repó kész, remote még nincs)
+- [x] GitHub repo létrehozása és első push: https://github.com/bazsi0205/starless (CI zöld)
 - [x] Admin/CRUD hírekhez az API-ban (`POST/PUT/DELETE /api/v1/news`, Bearer token, validáció, 27 teszt)
 - [x] Launcher–API összekötés: „Hírek” ablak, `/api/v1/news` + `/api/v1/meta`, forrásjelvény, beépített fallback
+- [x] Launcher nyilvános kiadása: GitHub Release `v0.1.0` (NSIS `.exe`, MSI, `SHA256SUMS.txt`) + letöltési linkek a weboldalon
 - [ ] Buildek szerkesztése admin végpontokról (opcionális, egyelőre olvashatók)
-- [ ] Self-hosted 13.40 lokális szerver (B szakasz)
+- [ ] Self-hosted 13.40 lokális szerver (B szakasz – B0 kutatás kész, élő 13.40-es tesztelés következik)
 - [ ] Hosted alfa (C szakasz)
 
 ## Jogi megjegyzés

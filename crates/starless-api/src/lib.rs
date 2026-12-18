@@ -392,7 +392,7 @@ mod tests {
 
         let (status, catalog) = request(&app, Method::GET, "/api/v1/news", None, None).await;
         assert_eq!(status, StatusCode::OK);
-        assert_eq!(catalog["items"].as_array().map(Vec::len), Some(5));
+        assert_eq!(catalog["items"].as_array().map(Vec::len), Some(6));
 
         let (status, item) = request(
             &app,
@@ -474,7 +474,7 @@ mod tests {
         // Megjelenik a nyilvános listában és slug alapján is elérhető.
         let (status, catalog) = request(&app, Method::GET, "/api/v1/news", None, None).await;
         assert_eq!(status, StatusCode::OK);
-        assert_eq!(catalog["items"].as_array().map(Vec::len), Some(6));
+        assert_eq!(catalog["items"].as_array().map(Vec::len), Some(7));
         let (status, found) = request(
             &app,
             Method::GET,
@@ -567,7 +567,7 @@ mod tests {
         assert_eq!(status, StatusCode::NOT_FOUND);
 
         let (_, catalog) = request(&app, Method::GET, "/api/v1/news", None, None).await;
-        assert_eq!(catalog["items"].as_array().map(Vec::len), Some(5));
+        assert_eq!(catalog["items"].as_array().map(Vec::len), Some(6));
     }
 
     #[tokio::test]

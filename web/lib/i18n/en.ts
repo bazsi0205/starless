@@ -174,17 +174,17 @@ export const en = {
           {
             status: "done",
             title: "A1 · Website",
-            detail: "Bilingual site with dedicated News, Download and FAQ pages (deploy pending)",
+            detail: "Bilingual site with dedicated News, Download and FAQ pages (on Vercel)",
           },
           {
             status: "done",
             title: "A2 · Launcher v0",
-            detail: "Tauri 2 + Rust: profiles, scan, launch, stop (from source)",
+            detail: "Tauri 2 + Rust launcher with a public installer",
           },
           {
-            status: "current",
+            status: "done",
             title: "A3 · API + CLI",
-            detail: "News from the API, SQLite, CLI upgrades",
+            detail: "News CRUD, SQLite, launcher–API integration",
           },
           {
             status: "planned",
@@ -201,9 +201,9 @@ export const en = {
         tone: "next",
         steps: [
           {
-            status: "planned",
+            status: "current",
             title: "B0 · Components",
-            detail: "Erbium, Reboot, FortExternalServer tests",
+            detail: "Research done, 13.40 testing next",
           },
           {
             status: "planned",
@@ -284,7 +284,7 @@ export const en = {
       {
         question: "How can I download Starless?",
         answer:
-          "The Starless Launcher v0 already works and can be built from source on your own machine – see the Download page for the exact steps. The official installer (NSIS/MSI) will be announced in the News and on the Download page once it is available.",
+          "Starless Launcher v0.1.0 can be downloaded from the Download page (NSIS .exe and MSI) or from GitHub Releases. If you prefer building from source, the steps are also on the Download page.",
       },
       {
         question: "Do I need an original Fortnite installation?",
@@ -309,17 +309,17 @@ export const en = {
       {
         question: "How can I help?",
         answer:
-          "With development, testing, documentation or community building. The Discord and GitHub channels will open soon – until then follow the News to see where we are.",
+          "With development, testing, documentation or community building. The GitHub repository is public – Discord will open soon. Until then follow the News to see where we are.",
       },
     ],
   },
   cta: {
-    badge: "A2 done · A3 in progress",
-    titleLead: "The launcher is ready –",
-    titleAccent: "next up: API and CLI.",
+    badge: "A3 done · B0 next",
+    titleLead: "The launcher and API are ready –",
+    titleAccent: "next up: the 13.40 server.",
     titleTail: "",
-    text: "Starless Launcher v0 can already be built from source, and next we are expanding the API and CLI so news and build data come from one place. Until then, check the download guide and follow the news.",
-    primary: "Download guide",
+    text: "Starless Launcher v0.1.0 is available, and news already comes from the API. Next we choose and test the components of the self-hosted 13.40 server. Check the download page and follow the news.",
+    primary: "Download launcher",
     secondary: "View status",
   },
   footer: {
@@ -329,6 +329,7 @@ export const en = {
     legalText:
       "Starless is an unofficial fan project, not affiliated with, endorsed by or sponsored by Epic Games. “Fortnite” and related trademarks are the property of Epic Games. Starless does not distribute or sell Fortnite game files; the launcher only works with the user's own, lawfully owned installation. We respect and credit the licence of every open-source component we use.",
     copyright: "Starless community project. Not all rights reserved – the code is open source.",
+    github: "GitHub",
     built: "Website · Next.js + Tailwind",
   },
   newsPage: {
@@ -344,7 +345,7 @@ export const en = {
   downloadPage: {
     eyebrow: "Download",
     title: "Starless Launcher v0",
-    lead: "The first working version of the launcher is ready. There is no public installer yet – until then you can build it from source and try it on your own machine.",
+    lead: "The first public build of the launcher is available. The installer runs on Windows 10/11 64-bit and works with the copy of 13.40 you already own.",
     sourceTitle: "Build from source",
     sourceBadge: "Available",
     sourceDescription:
@@ -376,10 +377,16 @@ export const en = {
     sourceNote:
       "The launcher never downloads or modifies game files: it works with the 13.40 installation you already own.",
     installerTitle: "Official installer",
-    installerBadge: "Coming soon",
+    installerBadge: "Available",
+    installerVersion: "v0.1.0 · Windows 10/11 (64-bit) · NSIS and MSI",
     installerDescription:
-      "The public download link and ready-made installer are still being prepared. We will announce them here and in the News as soon as they are available.",
-    installerNote: "Until then, the build-from-source version does exactly the same.",
+      "Download the recommended NSIS installer or choose the MSI package. This release also includes the News window, and the checksums are available on GitHub.",
+    installerDownload: "Download installer (.exe)",
+    installerMsi: "Download MSI",
+    installerChecksums: "SHA-256 checksums",
+    installerReleaseNotes: "Release notes on GitHub",
+    installerNote:
+      "The installer is not digitally signed yet, so SmartScreen may warn you: “More info” → “Run anyway”. Building from source still works.",
     featuresTitle: "What can Launcher v0 do?",
     features: [
       "Finds FortniteClient-Win64-Shipping.exe in the folder you pick – or you can point straight at the exe path.",
@@ -388,6 +395,7 @@ export const en = {
       "Starts and stops the game and shows every step in a log panel.",
       "Other builds than 13.40 can still be launched, with an amber warning – 13.40 is the supported target.",
       "Tauri 2 + Rust: the logic lives in the starless-core crate so the CLI can reuse it.",
+      "News window: loads news and target-build metadata from the Starless API, with bundled content when the API is unavailable.",
     ],
     limitsTitle: "What it does not do",
     limits: [

@@ -90,7 +90,7 @@ A launcher **minden üzleti logikája** a `crates/starless-core/src/launcher.rs`
 
 - Nem tölt le és nem módosít játékfájlokat; nem tartalmaz Fortnite-tartalmat.
 - A 13.40-en kívüli buildet figyelmeztetéssel ugyan elindítja, de a projekt célja a 13.40.
-- A nyilvános telepítő letöltése (GitHub Release, weboldalas letöltési link) még nincs kirakva – a telepítők egyelőre helyben, buildeléssel készülnek.
+- A nyilvános telepítő elérhető a [GitHub Release `v0.1.0`](https://github.com/bazsi0205/starless/releases/tag/v0.1.0) oldaláról (NSIS `.exe`, MSI, `SHA256SUMS.txt`), és a weboldal Letöltés oldala közvetlenül linkeli. A telepítő nincs digitálisan aláírva, ezért a SmartScreen figyelmeztethet.
 - A „Leállítás” a folyamat kilövését jelenti (a játék bezárásának kérése nincs finomítva).
 - A hírek és a célverzió-metaadatok már az API-ból jönnek (fallback: beépített tartalom); buildek szerkesztése admin felületről még nincs.
 - A Hírek ablak egyelőre magyarul jeleníti meg a híreket (az API-katalógus kétnyelvű, a launcher felülete magyar).
