@@ -71,28 +71,33 @@
 
 ## B szakasz – Self-hosted 13.40
 
-### B0 – Komponensek kiválasztása (1 hét) ← *most itt tartunk*
+### B0 – Komponensek kiválasztása (1 hét) (kész)
 
 - [x] Jelöltek kutatása és összehasonlító táblázat: [`B0-KOMPONENSEK.md`](B0-KOMPONENSEK.md) (licencek, támogatottság, stabilitás, szerepkörök)
-- [x] Elsődleges és tartalék választás dokumentálása (ADR-009)
-- [x] FortExternalServer `season-13` forrásból lefordítva VS 2022 Build Tools `v143` override-dal (`FortExternalServer.exe`, 331 KB) – a játékfuttatás még hátra
-- [ ] FortExternalServer `season-13` (13.40, CL 14113327) kipróbálása saját, jogszerűen birtokolt 13.40-es telepítéssel
-- [ ] Erbium (S3–S19) kipróbálása 13.40-nel
-- [ ] Reboot 3.0 (S3–S15) kipróbálása 13.40-nel
-- [ ] Backend jelöltek élő értékelése: LawinServerV2, Reload, Nexa (licenc nélküli jelöltek nem kerülnek be a terjesztésbe)
-- [ ] Redirect jelöltek élő értékelése: Tellurium, Sinum, Paradise (licenc nélküli jelölt kerülendő)
+- [x] Elsődleges és tartalék választás dokumentálása (ADR-009, ADR-011): elsődleges **Erbium + Reload Backend + Tellurium**, tartalék a **FortExternalServer `season-13`**
+- [x] Erbium (`f59521d`) és Tellurium (`8750678`) forrásból lefordítva VS 2022 Build Tools `v143`-mal (Release x64: `Erbium.dll`, `ErbiumClient.dll`, `Tellurium.dll`)
+- [x] Reload Backend (`a0a35e7`) + hordozható Node.js 22.24.0 LTS + MongoDB 6.0.28 helyi készlet összeállítva, konfigurálva; backend-oldali teszt zöld (lásd [`B1-LOKALIS-SZERVER.md`](B1-LOKALIS-SZERVER.md))
+- [x] FortExternalServer `season-13` forrásból lefordítva VS 2022 Build Tools `v143` override-dal (`FortExternalServer.exe`, 331 KB) – tartalék útvonal
+- [ ] Erbium + Reload Backend + Tellurium kipróbálása élő 13.40-es builddel (DLL-betöltés, bejelentkezés, solo meccs)
+- [ ] FortExternalServer `season-13` kipróbálása saját, jogszerűen birtokolt 13.40-es telepítéssel (csak tartalékként, ha az elsődleges út nem válik be)
+- [ ] Project Reboot 3.0 (S3–S15) kipróbálása 13.40-nel (másodlagos tartalék)
+- [x] Backend és redirect jelöltek értékelése: Reload Backend + Tellurium kiválasztva (ADR-011); a licenc nélküli Nexa és Paradise kizárva
 
 **Kész, ha:** van egy rövid összehasonlító táblázat és egy elsődleges választás. ✅ (az összehasonlítás és a választás megvan; a gyakorlati 13.40-es tesztek a B1 első lépései)
 
-### B1 – Lokális szerver összerakása (1–3 hét)
+### B1 – Lokális szerver összerakása (1–3 hét) ← *most itt tartunk*
 
-- [ ] 13.40 build + gameserver + backend + redirect egy gépen
-- [ ] Solo meccs végigjátszása
-- [ ] Lépések dokumentálása magyarul és angolul
+- [x] Helyi szerver-készlet (`starless-b1\`): Erbium + Reload Backend + Tellurium + MongoDB build, konfiguráció, `tools\b1\b1.cmd` vezérlés (setup/build/start/stop/restart/status/create-account)
+- [x] Backend-oldali teszt 13.40 build nélkül: health, fióklétrehozás, OAuth password grant + verify, DB-dokumentumok; részletek: [`B1-LOKALIS-SZERVER.md`](B1-LOKALIS-SZERVER.md)
+- [ ] 13.40 build + a `dist\` DLL-jeinek betöltése (Erbium, Tellurium, opcionálisan ErbiumClient) + backend egy gépen
+- [ ] Solo meccs végigjátszása 13.40-en (Erbium UDP 7777, bejelentkezés a saját backenddel)
+- [x] Lépések dokumentálása magyarul: [`B1-LOKALIS-SZERVER.md`](B1-LOKALIS-SZERVER.md)
+- [ ] Angol nyelvű összefoglaló a magyar útmutató alapján (a B2 launcher-dokumentációval)
 
 ### B2 – Integráció a Starless launcherbe (2–4 hét)
 
 - [ ] „Starless Local” profil: build mappa, backend, redirect, indítás egy gombbal
+- [ ] DLL-betöltés (Erbium, Tellurium, ErbiumClient) Rustból, a launcherből
 - [ ] Folyamatok kezelése Rustból (indítás, leállítás, naplók, hibakezelés)
 - [ ] Konfiggenerálás, portütközések kezelése, egészségellenőrzés
 

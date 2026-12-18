@@ -1,6 +1,6 @@
 # B0 – Self-hosted 13.40 komponensek összehasonlítása
 
-> Állapot: **kutatás kész**, az élő 13.40-es kipróbálás a felhasználó saját, jogszerűen birtokolt telepítésével történik a B1-ben.
+> Állapot: **kutatás kész; a B útvonal (Erbium + Reload Backend + Tellurium) kiválasztva elsődlegesnek (ADR-011), a helyi szerver-készlet elkészült és backend-oldalról tesztelve (B1, lásd [`B1-LOKALIS-SZERVER.md`](B1-LOKALIS-SZERVER.md))**. Az élő 13.40-es játékteszt a felhasználó saját, jogszerűen birtokolt telepítésével történik.
 > Dátum: 2026.12.18. Minden adat a nyilvános forrásokból származik, és a dátum feltüntetésével ellenőrizhető.
 
 ## Cél és keretek
@@ -43,17 +43,18 @@ Fontos szerepkörök:
 | **Cobalt** | `Milxnor/Cobalt` | **BSD-3-Clause** | Univerzális SSL bypass | 2025-04-20 | Régebbi alternatíva; nem elsődleges. |
 | **Paradise** | `andr1ww/Paradise` | ❌ **nincs licenc** | SSL bypass/redirect 1.7.2–latest | 2025-11-27 | Licenc nélkül nem terjeszthető → **nem választjuk**. |
 
-## Elsődleges választás (ADR-009)
+## Választás (ADR-009, sorrend módosítva: ADR-011)
 
-1. **B1 első mérföldköve (solo + LAN, egy gépen): FortExternalServer `season-13`.**
+1. **Elsődleges út (ADR-011): Erbium + Reload Backend + Tellurium.**
+   - A felhasználó a teljesebb, backend-élményt adó B útvonalat választotta elsődlegesnek.
+   - Érettebb gameserver (támogatás 3.4–19.40), aktívabb backend fork (Reload Backend, BSD-3), karbantartott redirect (Tellurium, BSD-3).
+   - Több komponens: Node.js + MongoDB, Discord bot helyett saját fióklétrehozó segédszkript, portok, redirect beállítás; a helyi készlet (Node 22 LTS + MongoDB 6.0.28 + buildelt DLL-ek) már áll és backend-oldalról tesztelt – a 13.40-es játékbuilddel való élő teszt még hátra van.
+   - Az Erbium **GPL-3.0**: külön folyamatként betöltve nem terjed ki a saját Rust kódunkra, de terjesztés esetén a forrást, a licencet és az esetleges módosításokat biztosítani/jelezni kell.
+2. **Tartalék solo/LAN útvonal (ADR-009): FortExternalServer `season-13`.**
    - Pontosan a 13.40-es buildet (CL 14113327) célozza, Windows és macOS támogatással.
-   - **MIT licenc**, nincs backend/MongoDB/redirect függőség, egyetlen exe + build mappa – a legkevesebb mozgó alkatrész a launcher integrációhoz.
-   - Kockázatok: fiatal projekt (10 csillag, 2 fork, 0 release), nincs kész bináris (buildelni kell), a bot-/boss-koordináták helyettesítők, a memóriamódosító technika miatt az antivírus jelezhet, és még nincs élő 13.40-es teszt mögötte.
-2. **B1 második útvonala / B2 (teljes backend-élmény): Erbium + Reload Backend + Tellurium.**
-   - Érettebb gameserver (S19-ig), aktívabb backend fork (BSD-3), karbantartott redirect (BSD-3).
-   - Több komponens: Node.js + MongoDB + Discord bot konfiguráció, portok, redirect beállítás; 13.40-en külön tesztelendő.
-   - Az Erbium **GPL-3.0**: külön folyamatként hívva nem terjed ki a saját Rust kódunkra, de a vele együtt terjesztett változat forrását és licencét biztosítani kell, és a módosításokat jelezni kell.
-3. **Tartalék:** Project Reboot 3.0 (BSD-3) + backend + redirect, ha a fentiek 13.40-en nem válnak be.
+   - **MIT licenc**, nincs backend/MongoDB/redirect függőség, egyetlen exe + build mappa – a legkevesebb mozgó alkatrész.
+   - A `season-13` forrásból lefordítva (VS 2022 Build Tools `v143` override, 331 264 byte-os exe); kockázatok: fiatal projekt, nincs kész release bináris, a bot-/boss-koordináták helyettesítők, és még nincs élő 13.40-es teszt mögötte.
+3. **Másodlagos tartalék:** Project Reboot 3.0 (BSD-3) + backend + redirect, ha az elsődleges út 13.40-en nem válik be.
 
 **Elkerüljük:** a licenc nélküli Nexa és Paradise komponenseket, valamint bármilyen előre csomagolt, jogtalanul terjesztett játékbuildet.
 
@@ -77,21 +78,37 @@ msbuild FortExternalServer.sln /p:Configuration=Release /p:Platform=x64 /p:FortE
 ```
 
 - Csak nem használt paraméter figyelmeztetések voltak, hiba nem; a bináris nem kerül be a Starless repóba (a forrás és a licenc az upstream repóban van).
-- Ez **build-ellenőrzés**, nem játékfuttatás: a 13.40-es klienssel való futtatás a B1 első lépése.
+- Ez **build-ellenőrzés**, nem játékfuttatás: a 13.40-es klienssel való futtatás a tartalék útvonalon is hátra van.
+
+## B1 helyi szerver-készlet (2026.12.18.)
+
+Az elsődleges B útvonal komponenseit a repón kívüli `starless-b1\` mappába állítottuk össze; a részletes magyar útmutató: [`B1-LOKALIS-SZERVER.md`](B1-LOKALIS-SZERVER.md). A repóba csak a saját vezérlő scriptek (`tools\b1\`) és a dokumentáció került.
+
+| Komponens | Verzió / commit | Állapot |
+|---|---|---|
+| Erbium | `plooshi/Erbium` @ `f59521d` (2026-11-01), GPL-3.0 | `Erbium.dll` (1 344 512 B) és `ErbiumClient.dll` (92 160 B) lefordítva VS 2022 Build Tools `v143`-mal (Release x64) |
+| Tellurium | `plooshi/Tellurium` @ `8750678` (2026-02-16), BSD-3-Clause | `Tellurium.dll` (16 384 B) lefordítva; alapbeállítás: `URLSet=Default`, `Backend=http://127.0.0.1:3551` |
+| Reload Backend | `Project-Reload/Reload-Backend` @ `a0a35e7` (2026-01-23), BSD-3-Clause | `npm install` kész (hordozható Node.js 22.24.0 LTS futtatja); konfig: 3551/80/7777, MongoDB 6.0.28, Discord bot és Reboot-fiókok ki |
+| MongoDB | Community 6.0.28 portable | `127.0.0.1:27017`, adatbázis: `Reload` |
+
+- **Backend-teszt (13.40 build nélkül):** `/unknown` → 200; OAuth `password` grant → 200 (`access_token`, `refresh_token`), `/account/api/oauth/verify` → 200; rossz jelszó → 400; `client_credentials` → 200; `create-account` létrehozza a user + 12 profil + friends + userstats dokumentumot. A próbafiókot a teszt után töröltük.
+- **Műveletek:** `setup`, `build`, `start`, `stop`, `restart`, `status`, `create-account` – csővezetékbe kötött kimenettel is azonnal visszatérnek (a háttérfolyamatokat WMI-vel, a hívó csővezetékétől függetlenül indítjuk).
+- **Miért Node 22:** a Reload által használt `buffer-equal-constant-time` `SlowBuffer`-t használ, ami a rendszer Node 26-jában már nincs; Node 22 LTS-sel fut.
+- **Még nincs kész:** a DLL-ek betöltése a Fortnite-ba és az élő 13.40-es játékteszt (Erbium UDP 7777, bejelentkezés, solo meccs).
 
 ## B1 tesztterv (saját 13.40 builddel)
 
 1. **Előkészítés:** saját, jogszerűen birtokolt 13.40 (CL 14113327) Windows-telepítés egy külön mappában; a launcher profil ezt a mappát kapja meg.
-2. **FortExternalServer:** `season-13` ág lefordítása (VS 2022 `v143` override-dal vagy VS 2026 / CMake), `FortExternalServer.exe` a build gyökerébe, `Configuration.h` beállításai (`Playlist_DefaultSolo`, `MapToLoad`, `Port`, botok/bossok), majd solo meccs végigjátszása és LAN csatlakozás egy második gépről.
-3. **Erbium + Reload + Tellurium:** Node.js + MongoDB, `install_packages.bat`, `Config/config.json` (Discord bot kikapcsolása vagy saját token), Tellurium `Backend` URL és `UrlSet`, portütközések ellenőrzése, fiók létrehozása, locker/shop, partik, meccs.
-4. **Rögzítés:** melyik útvonal működik stabilan 13.40-en, milyen portokon, milyen indítási argumentumokkal; hibák és megoldásaik a B1 dokumentumba.
+2. **Elsődleges út – Erbium + Reload + Tellurium:** a `starless-b1\dist\` DLL-jeinek (Erbium.dll, Tellurium.dll, opcionálisan ErbiumClient.dll) betöltése a Fortnite folyamatába; a helyi backend indítása (`tools\b1\b1.cmd start`), fiók (`create-account`), bejelentkezés, Erbium ImGui (solo / „Start Bus Early”, 7777 UDP), locker/shop, majd solo meccs végigjátszása.
+3. **Tartalék út – FortExternalServer:** `FortExternalServer.exe` a build gyökerébe, `Configuration.h` (`Playlist_DefaultSolo`, `MapToLoad`, `Port`), solo meccs és LAN csatlakozás egy második gépről – csak akkor, ha az elsődleges út 13.40-en nem működik.
+4. **Rögzítés:** melyik útvonal működik stabilan 13.40-en, milyen portokon, milyen indítási argumentumokkal és DLL-betöltési sorrenddel; hibák és megoldásaik a B1 dokumentumba.
 5. **Launcher (B2):** a nyertes útvonalhoz „Starless Local” profil, folyamatkezelés Rustból, konfiggenerálás, egészségellenőrzés és leállítás.
 
 ## Nyitott kérdések
 
-- Van-e a felhasználónak saját, jogszerűen birtokolt 13.40-es Windows-telepítése? (A B1 előfeltétele.)
-- Melyik irányt preferáljuk először: a legegyszerűbb solo/LAN utat (FortExternalServer), vagy rögtön a teljes backend-élményt (Erbium + Reload + Tellurium)?
-- A `FortExternalServer.exe` fordítása kész; hátra van a tényleges futtatás a 13.40-es klienssel (B1).
+- Van-e a felhasználónak saját, jogszerűen birtokolt 13.40-es Windows-telepítése? (A B1 élő teszt előfeltétele.)
+- Hogyan töltjük be a DLL-eket az első teszthez: kézi injectorral, vagy rögtön a Rust launcherbe épített injektálással (B2)? (Döntés a következő lépésben.)
+- A `FortExternalServer.exe` fordítása kész (tartalék); a tényleges futtatás a 13.40-es klienssel hátra van.
 
 ## Források (ellenőrizve: 2026-12-18.)
 

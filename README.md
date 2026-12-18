@@ -12,7 +12,7 @@ A **Starless** egy közösségi OG Fortnite (OGFN) projekt, amelynek célja, hog
 2. **B szakasz – Self-hosted 13.40:** működő helyi szerver nyílt forrású komponensekből, a Starless launcherből egy kattintással indítva.
 3. **C szakasz – Hosted Starless:** zárt körű, majd nyilvános hosted szerver 13.40-en.
 
-Részletek: [`docs/PROJEKTDEFINICIO.md`](docs/PROJEKTDEFINICIO.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/SETUP.md`](docs/SETUP.md)
+Részletek: [`docs/PROJEKTDEFINICIO.md`](docs/PROJEKTDEFINICIO.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/SETUP.md`](docs/SETUP.md) · [`docs/B1-LOKALIS-SZERVER.md`](docs/B1-LOKALIS-SZERVER.md)
 
 **Letöltés és linkek:** [Starless Launcher v0.1.0 – GitHub Release](https://github.com/bazsi0205/starless/releases/tag/v0.1.0) · [Éles weboldal](https://web-balazs-projects1.vercel.app) · [Forráskód a GitHubon](https://github.com/bazsi0205/starless)
 
@@ -35,7 +35,7 @@ Részletek: [`docs/PROJEKTDEFINICIO.md`](docs/PROJEKTDEFINICIO.md) · [`docs/ROA
 | CLI | Rust + clap |
 | Discord bot | Rust (serenity/poise) |
 | Weboldal | Next.js 16 + TypeScript + Tailwind CSS 4 |
-| Self-hosted komponensek (B) | Erbium / Reboot / FortExternalServer, backend, redirect – integráció a Rust launcherből |
+| Self-hosted komponensek (B) | **Elsődleges:** Erbium + Reload Backend + Tellurium (+ hordozható MongoDB, Node.js) · **tartalék:** FortExternalServer – integráció a Rust launcherből |
 
 ## Repo struktúra
 
@@ -57,7 +57,9 @@ starless/
 │  ├─ components/          # hero, szakaszok, roadmap, hírkártyák, GYIK, lábléc…
 │  ├─ content/news.json    # a hírek egyetlen forrása (magyar + angol) – a Rust core is ezt olvassa
 │  └─ lib/                 # i18n szótárak, hírkezelés, API-lekérés, segédfüggvények
-└─ docs/                   # projektdefiníció, roadmap, döntések, setup
+├─ tools/
+│  └─ b1/                   # B1 helyi szerver-készlet vezérlése (a komponensek a repón kívül, starless-b1\ alatt)
+└─ docs/                   # projektdefiníció, roadmap, döntések, setup, B0/B1
 ```
 
 ## Gyors indítás (fejlesztéshez)
@@ -120,6 +122,20 @@ curl.exe -X DELETE http://127.0.0.1:8080/api/v1/news/uj-hir-id `
 
 Hibaválaszok is JSON-ban jönnek (`{"error": "..."}`, hibás slug esetén `slug` mezővel is): `401` rossz/hiányzó token, `409` duplikált id vagy slug, `422` validációs hiba (dátum, slug, üres mező stb.), `400` hibás JSON vagy eltérő `id`, `404` nincs ilyen hír.
 
+### Self-hosted 13.40 helyi szerver (B1 – az elsődleges B útvonal)
+
+A B szakasz elsődleges útja: **Erbium + Reload Backend + Tellurium**, hordozható MongoDB 6.0.28 és Node.js 22.24.0 LTS futtatókörnyezettel. A harmadik féltől származó komponensek a repón **kívül**, a mellette lévő `starless-b1\` mappában élnek; a repóban csak a saját vezérlő scriptek vannak (`tools\b1\`). A FortExternalServer `season-13` a tartalék solo/LAN út.
+
+```powershell
+tools\b1\b1.cmd setup            # klónozás, letöltés, npm install, Erbium + Tellurium build, konfiguráció
+tools\b1\b1.cmd start            # MongoDB + Reload Backend (127.0.0.1:27017, HTTP 3551, XMPP/matchmaker 80)
+tools\b1\b1.cmd status
+tools\b1\b1.cmd create-account   # helyi fiók (e-mail, játékbeli név, jelszó) – Discord bot nélkül
+tools\b1\b1.cmd stop
+```
+
+Előkészítés: Git + VS 2022 Build Tools (C++ munkaterhelés), kb. 2,5 GB hely; a Node.js és a MongoDB hordozható példányát a `setup` tölti le, külön telepítés nem kell. A buildelt DLL-ek (`Erbium.dll`, `ErbiumClient.dll`, `Tellurium.dll`) a `starless-b1\dist\` mappába kerülnek. A **13.40-es játékba töltésük és az élő teszt még hátra van** (saját, jogszerűen birtokolt 13.40 build kell hozzá). Részletes útmutató, portok, konfiguráció, hibaelhárítás: [`docs/B1-LOKALIS-SZERVER.md`](docs/B1-LOKALIS-SZERVER.md).
+
 ### Launcher (Tauri 2)
 
 ```powershell
@@ -160,7 +176,8 @@ A launcher „Hírek” ablaka szintén a Starless API-t kéri (`/api/v1/news` �
 - [x] Launcher–API összekötés: „Hírek” ablak, `/api/v1/news` + `/api/v1/meta`, forrásjelvény, beépített fallback
 - [x] Launcher nyilvános kiadása: GitHub Release `v0.1.0` (NSIS `.exe`, MSI, `SHA256SUMS.txt`) + letöltési linkek a weboldalon
 - [ ] Buildek szerkesztése admin végpontokról (opcionális, egyelőre olvashatók)
-- [ ] Self-hosted 13.40 lokális szerver (B szakasz – B0 kutatás kész, élő 13.40-es tesztelés következik)
+- [x] B1 helyi szerver-készlet (Erbium + Reload Backend + Tellurium + hordozható MongoDB 6.0.28 / Node.js 22.24.0 LTS): `setup`/`build`/`start`/`stop`/`status`/`create-account`, backend-oldali teszt zöld (13.40 build nélkül)
+- [ ] Self-hosted 13.40 élő játékteszt (elsődleges: DLL-betöltés 13.40 buildbe, bejelentkezés, solo meccs; tartalék: FortExternalServer `season-13`)
 - [ ] Hosted alfa (C szakasz)
 
 ## Jogi megjegyzés
