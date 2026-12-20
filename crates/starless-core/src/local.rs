@@ -50,7 +50,10 @@ pub const DEFAULT_INJECT_DELAY: Duration = Duration::from_millis(2000);
 
 const PORT_PROBE_TIMEOUT: Duration = Duration::from_millis(600);
 const HEALTH_READ_TIMEOUT: Duration = Duration::from_millis(1500);
+// Only the Windows service control loop polls services and tails logs itself.
+#[cfg(windows)]
 const SERVICE_POLL_INTERVAL: Duration = Duration::from_millis(250);
+#[cfg(windows)]
 const LOG_TAIL_LINES: usize = 12;
 const LOG_TAIL_MAX_BYTES: u64 = 32 * 1024;
 const MONGOD_NAMES: &[&str] = &["mongod.exe"];
@@ -510,6 +513,7 @@ fn read_pid_file(path: &Path) -> Option<u32> {
     }
 }
 
+#[cfg(any(windows, test))]
 fn write_pid_file(path: &Path, pid: u32) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
