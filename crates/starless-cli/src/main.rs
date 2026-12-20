@@ -4,8 +4,10 @@ use std::time::Duration;
 
 use clap::{Parser, Subcommand};
 use starless_core::{
-    guess_build_id, inject_dll, is_target_build, kit_dll_paths, news_catalog, resolve_dll_path,
-    resolve_inject_target, target_build_info, GAME_EXECUTABLE_NAME, TARGET_BUILD,
+    detect_kit_dir, guess_build_id, inject_dll, is_target_build, kit_dll_paths, local_status,
+    news_catalog, resolve_dll_path, resolve_inject_target, start_local_backend, stop_local_backend,
+    target_build_info, LocalKit, GAME_EXECUTABLE_NAME, LOCAL_BACKEND_PORT, LOCAL_MONGODB_PORT,
+    LOCAL_XMPP_PORT, TARGET_BUILD,
 };
 
 #[derive(Parser)]
@@ -59,6 +61,54 @@ enum Commands {
         #[arg(long, default_value_t = 0)]
         delay: u64,
     },
+    /// A helyi B1 szerver-készlet kezelése (Windows): állapot, indítás, leállítás
+    Local {
+        #[command(subcommand)]
+        action: LocalCommands,
+    },
+}
+
+#[derive(Subcommand)]
+enum LocalCommands {
+    /// A B1 készlet és a helyi szolgáltatások állapota
+    Status {
+        /// B1 készletmappa (alapból: STARLESS_B1_ROOT vagy a repó melletti starless-b1)
+        #[arg(long, value_name = "MAPPA")]
+        kit_dir: Option<PathBuf>,
+        /// Az opcionális ErbiumClient.dll-t is a készlet részének számolja
+        #[arg(long)]
+        with_client: bool,
+    },
+    /// MongoDB és Reload Backend indítása a készletből
+    Start {
+        /// B1 készletmappa (alapból: STARLESS_B1_ROOT vagy a repó melletti starless-b1)
+        #[arg(long, value_name = "MAPPA")]
+        kit_dir: Option<PathBuf>,
+    },
+    /// A készlet által indított MongoDB és Reload Backend leállítása
+    Stop {
+        /// B1 készletmappa (alapból: STARLESS_B1_ROOT vagy a repó melletti starless-b1)
+        #[arg(long, value_name = "MAPPA")]
+        kit_dir: Option<PathBuf>,
+    },
+}
+
+/// Resolves `--kit-dir` or falls back to auto-detection.
+fn resolve_kit_dir(kit_dir: Option<PathBuf>) -> Result<LocalKit, String> {
+    if let Some(path) = kit_dir {
+        return Ok(LocalKit::new(path));
+    }
+    detect_kit_dir()
+        .map(LocalKit::new)
+        .ok_or_else(|| {
+            "Nem található a B1 készlet (starless-b1). Add meg a --kit-dir opcióval, vagy állítsd be a STARLESS_B1_ROOT környezeti változót.".to_string()
+        })
+}
+
+fn print_local_steps(steps: &[String]) {
+    for step in steps {
+        println!("  {step}");
+    }
 }
 
 /// Builds the DLL list for the `inject` command from `--kit-dir` or `--dll`.
@@ -215,6 +265,81 @@ fn main() -> ExitCode {
                 }
             }
             println!("Kész: {} DLL betöltve.", dlls.len());
+        }
+        Commands::Local { action } => {
+            let result = match action {
+                LocalCommands::Status {
+                    kit_dir,
+                    with_client,
+                } => resolve_kit_dir(kit_dir).map(|kit| {
+                    let status = local_status(Some(kit.root()), with_client);
+                    println!("Starless Local – B1 készlet");
+                    println!("  Készletmappa: {}", kit.root().display());
+                    if status.kit_exists {
+                        println!("  Készlet: megvan");
+                    } else {
+                        println!("  Készlet: a mappa nem található");
+                    }
+                    if status.missing.is_empty() {
+                        println!("  Hiányzó elemek: nincs (a készlet teljes)");
+                    } else {
+                        println!("  Hiányzó elemek: {}", status.missing.join(", "));
+                    }
+                    println!(
+                        "  MongoDB 127.0.0.1:{}: {}",
+                        LOCAL_MONGODB_PORT,
+                        match (status.mongodb_running, status.mongod_pid) {
+                            (true, Some(pid)) => format!("fut (PID {pid})"),
+                            (true, None) => "fut".to_string(),
+                            (false, _) => "áll".to_string(),
+                        }
+                    );
+                    println!(
+                        "  Reload Backend 127.0.0.1:{}: {}",
+                        LOCAL_BACKEND_PORT,
+                        if status.backend_healthy {
+                            match status.backend_pid {
+                                Some(pid) => format!("fut, egészséges (PID {pid})"),
+                                None => "fut, egészséges".to_string(),
+                            }
+                        } else if status.backend_port_open {
+                            "a port foglalt, de nem válaszol".to_string()
+                        } else {
+                            "áll".to_string()
+                        }
+                    );
+                    println!(
+                        "  XMPP + matchmaker ({LOCAL_XMPP_PORT}): {}",
+                        if status.xmpp_port_open {
+                            "figyel"
+                        } else {
+                            "áll"
+                        }
+                    );
+                    println!(
+                        "  Szolgáltatások: {}",
+                        if status.services_running {
+                            "futnak"
+                        } else {
+                            "állnak"
+                        }
+                    );
+                }),
+                LocalCommands::Start { kit_dir } => resolve_kit_dir(kit_dir).and_then(|kit| {
+                    let report = start_local_backend(&kit).map_err(|error| error.to_string())?;
+                    print_local_steps(&report.steps);
+                    Ok(())
+                }),
+                LocalCommands::Stop { kit_dir } => resolve_kit_dir(kit_dir).and_then(|kit| {
+                    let report = stop_local_backend(&kit).map_err(|error| error.to_string())?;
+                    print_local_steps(&report.steps);
+                    Ok(())
+                }),
+            };
+            if let Err(message) = result {
+                eprintln!("Hiba: {message}");
+                return ExitCode::from(1);
+            }
         }
     }
 

@@ -6,9 +6,11 @@ use serde::{Deserialize, Serialize};
 
 mod inject;
 mod launcher;
+mod local;
 mod news;
 pub use inject::*;
 pub use launcher::*;
+pub use local::*;
 pub use news::*;
 
 /// Build identifier of the version Starless targets first.

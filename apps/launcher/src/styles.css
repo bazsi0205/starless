@@ -958,6 +958,155 @@ ul {
   color: #fecaca;
 }
 
+/* ---------- Starless Local kártya ---------- */
+
+.local-lead {
+  margin-bottom: 13px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+.local-lead .mono {
+  color: var(--muted);
+}
+
+.local-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.local-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.local-option:hover {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.local-option.is-disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.local-option input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--glow-400);
+  cursor: pointer;
+}
+
+.local-option input[type="checkbox"]:disabled {
+  cursor: default;
+}
+
+.local-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.local-option-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.local-option-desc {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+
+.local-option-desc .mono {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.local-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.local-status-label {
+  margin-right: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.local-missing {
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  background: rgba(251, 191, 36, 0.07);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #fde68a;
+}
+
+.local-missing-bad {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(248, 113, 113, 0.08);
+  color: #fecaca;
+}
+
+.local-missing strong {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.local-missing ul {
+  margin: 0 0 4px;
+  padding-left: 18px;
+}
+
+.local-missing li {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+.local-missing p {
+  margin: 0;
+}
+
+.local-missing .mono {
+  font-size: 11px;
+  color: inherit;
+}
+
+.local-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.local-actions-spacer {
+  flex: 1;
+}
+
 /* ---------- Napló ---------- */
 
 .log-panel {

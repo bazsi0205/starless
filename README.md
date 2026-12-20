@@ -47,8 +47,8 @@ starless/
 ├─ .github/workflows/      # CI (Rust: fmt, clippy, test, build; web: lint, build)
 ├─ .vscode/                # ajánlott kiegészítők
 ├─ crates/
-│  ├─ starless-core/       # közös logika: célverzió, build-felismerés, launcher (profilok, scan), hírek, DLL-injektálás
-│  ├─ starless-cli/        # `starless` parancssori eszköz (target, scan, doctor, news, inject)
+│  ├─ starless-core/       # közös logika: célverzió, build-felismerés, launcher (profilok, scan), hírek, DLL-injektálás, Starless Local készlet
+│  ├─ starless-cli/        # `starless` parancssori eszköz (target, scan, doctor, news, inject, local)
 │  └─ starless-api/        # Axum + SQLite (SQLx): olvasás + tokenes hír-CRUD (POST/PUT/DELETE)
 ├─ apps/
 │  └─ launcher/            # Tauri 2 launcher (React + TypeScript UI, Rust parancsok)
@@ -147,7 +147,15 @@ cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist
 cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist --with-client
 ```
 
-A teljes útmutató, portok, konfiguráció, hibaelhárítás és a 13.40-es élő teszt lépései: [`docs/B1-LOKALIS-SZERVER.md`](docs/B1-LOKALIS-SZERVER.md). Az injektor teszt-folyamattal igazolva; a **13.40-es Fortnite-ba töltés és az élő teszt még hátra van** (saját, jogszerűen birtokolt 13.40 build kell hozzá).
+Ugyanez a készlet a **Starless Launcherből** is kezelhető (B2, ADR-014): a profil nézet alatti **„Starless Local – helyi szerver”** kártyán bekapcsolható a „Helyi szerver használata indításkor”, kiválasztható a készletmappa, látható a MongoDB/Reload Backend állapota, és külön gombokkal indítható/leállítható a backend. Bekapcsolt állapotban a profil `Indítás` gombja egy lépésben elindítja a MongoDB-t és a Reload Backendet (ha még nem futnak), elindítja a játékot, majd betölti a `dist\` DLL-jeit (`Tellurium.dll` → `Erbium.dll`, opcionálisan `ErbiumClient.dll`). A launcher és a `tools\b1` közös PID-fájljait és naplóit használja, így a `b1.cmd` és a launcher egymás mellett is működik. Parancssorból ugyanez a logika:
+
+```powershell
+cargo run -p starless-cli -- local status --kit-dir ..\starless-b1 --with-client
+cargo run -p starless-cli -- local start --kit-dir ..\starless-b1
+cargo run -p starless-cli -- local stop --kit-dir ..\starless-b1
+```
+
+A teljes útmutató, portok, konfiguráció, hibaelhárítás és a 13.40-es élő teszt lépései: [`docs/B1-LOKALIS-SZERVER.md`](docs/B1-LOKALIS-SZERVER.md) (a launcher/CLI rész a 10. pont). Az injektor és a készlet-kezelés teszt-folyamattal, illetve élő készlettel igazolva; a **13.40-es Fortnite-ba töltés és az élő teszt még hátra van** (saját, jogszerűen birtokolt 13.40 build kell hozzá). A nyilvános `v0.1.0` launcher-telepítő még a Starless Local funkció előtt készült.
 
 ### Launcher (Tauri 2)
 
@@ -191,6 +199,7 @@ A launcher „Hírek” ablaka szintén a Starless API-t kéri (`/api/v1/news` �
 - [ ] Buildek szerkesztése admin végpontokról (opcionális, egyelőre olvashatók)
 - [x] B1 helyi szerver-készlet (Erbium + Reload Backend + Tellurium + hordozható MongoDB 6.0.28 / Node.js 22.24.0 LTS): `setup`/`build`/`start`/`stop`/`status`/`create-account`, backend-oldali teszt zöld (13.40 build nélkül)
 - [x] DLL-injektálás Rustból: `starless-core` `inject` modul + `starless inject` CLI (LoadLibraryW, Tellurium → Erbium sorrend, `--kit-dir`/`--pid`/`--wait`/`--delay`/`--with-client`), teszt-folyamattal igazolva (ADR-013)
+- [x] B2 – „Starless Local” a launcherben: `starless-core::local` (készlet-ellenőrzés, MongoDB + Reload Backend indítás/leállítás natív `CreateProcessW`-vel, közös PID-fájlok, egészségellenőrzés), automatikus DLL-injektálás az `Indítás` gombbal, „Starless Local” kártya a launcherben + `starless local status|start|stop` CLI; élő készletes teszt zöld, a 13.40-es játékkal való élő próba még hátra van (ADR-014)
 - [ ] Self-hosted 13.40 élő játékteszt (elsődleges: DLL-betöltés 13.40 buildbe, bejelentkezés, solo meccs; tartalék: FortExternalServer `season-13`)
 - [ ] Hosted alfa (C szakasz)
 

@@ -66,14 +66,14 @@ function Get-PortListenerText {
 }
 
 function Get-B1TrackedProcess {
-    param([string]$PidFile, [string]$ExpectedName)
+    param([string]$PidFile, [string[]]$ExpectedName)
     if (-not (Test-Path $PidFile)) { return $null }
     $raw = (Get-Content $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
     $procId = 0
     if (-not [int]::TryParse((("" + $raw).Trim()), [ref]$procId)) { return $null }
     $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
     if (-not $proc) { return $null }
-    if ($ExpectedName -and ($proc.ProcessName -ne $ExpectedName)) { return $null }
+    if ($ExpectedName -and ($ExpectedName -notcontains $proc.ProcessName)) { return $null }
     return $proc
 }
 

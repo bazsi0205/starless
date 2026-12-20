@@ -5,6 +5,8 @@ import type {
   BuildInfo,
   LaunchResult,
   LauncherSnapshot,
+  LocalActionReport,
+  LocalStatus,
   NewsCatalog,
   NewsFeed,
   NewsItem,
@@ -57,11 +59,37 @@ const demoState: LauncherSnapshot = {
       },
     ],
     selectedProfileId: "demo-1",
+    local: {
+      enabled: false,
+      kitPath: null,
+      withClient: false,
+    },
   },
   running: [],
   settingsPath: "C:\\Users\\Demo\\AppData\\Roaming\\hu.starless.launcher\\settings.json",
   appVersion: "0.1.0 · böngészős előnézet",
 };
+
+const DEMO_KIT_ROOT = "C:\\Users\\Demo\\starless-b1";
+let demoLocalServices = false;
+
+function demoLocalStatus(): LocalStatus {
+  const kitPath = demoState.settings.local.kitPath ?? DEMO_KIT_ROOT;
+  return {
+    kitPath,
+    kitExists: true,
+    ready: true,
+    backendReady: true,
+    missing: [],
+    mongodbRunning: demoLocalServices,
+    backendPortOpen: demoLocalServices,
+    backendHealthy: demoLocalServices,
+    xmppPortOpen: demoLocalServices,
+    servicesRunning: demoLocalServices,
+    mongodPid: demoLocalServices ? 5200 : null,
+    backendPid: demoLocalServices ? 6100 : null,
+  };
+}
 
 function demoDelay(ms = 220): Promise<void> {
   return new Promise((resolve) => {
@@ -211,7 +239,7 @@ export async function selectProfile(id: string): Promise<LauncherSnapshot> {
 
 export async function launchProfile(id: string): Promise<LaunchResult> {
   if (!isTauri) {
-    await demoDelay(350);
+    await demoDelay(900);
     const profile = demoState.settings.profiles.find((item) => item.id === id);
     if (!profile) throw "A profil nem található.";
     if (!profile.executable) {
@@ -219,11 +247,35 @@ export async function launchProfile(id: string): Promise<LaunchResult> {
     }
     if (demoState.running.includes(id)) throw "Ez a profil már fut.";
     demoState.running = [...demoState.running, id];
+    const local = demoState.settings.local;
+    let localInfo: LaunchResult["local"] = null;
+    if (local.enabled) {
+      const wasRunning = demoLocalServices;
+      demoLocalServices = true;
+      const kitPath = local.kitPath ?? DEMO_KIT_ROOT;
+      const dlls = ["Tellurium.dll", "Erbium.dll"];
+      if (local.withClient) dlls.push("ErbiumClient.dll");
+      localInfo = {
+        kitPath,
+        backendSteps: wasRunning
+          ? [
+              "MongoDB már fut (127.0.0.1:27017).",
+              "Reload Backend már fut és válaszol (127.0.0.1:3551).",
+            ]
+          : [
+              "MongoDB elindult (PID 5200, 127.0.0.1:27017).",
+              "Reload Backend elindult (PID 6100, HTTP 127.0.0.1:3551, XMPP/matchmaker 80).",
+            ],
+        injected: dlls.map((name) => `${kitPath}\\dist\\${name}`),
+        injectError: null,
+      };
+    }
     return {
       snapshot: cloneSnapshot(),
       pid: 4200 + Math.floor(Math.random() * 600),
       executable: profile.executable,
       args: profile.extraArgs.split(/\s+/).filter(Boolean),
+      local: localInfo,
     };
   }
   return invoke<LaunchResult>("launch_profile", { id });
@@ -244,6 +296,86 @@ export async function getRunningProfiles(): Promise<string[]> {
     return [...demoState.running];
   }
   return invoke<string[]>("get_running_profiles");
+}
+
+/* ------------------------------------------------------------------ */
+/* Starless Local (B1 helyi szerver készlet)                          */
+/* ------------------------------------------------------------------ */
+
+export async function getLocalStatus(): Promise<LocalStatus> {
+  if (!isTauri) {
+    await demoDelay(40);
+    return demoLocalStatus();
+  }
+  return invoke<LocalStatus>("get_local_status");
+}
+
+export async function setLocalSettings(
+  enabled: boolean,
+  kitPath: string | null,
+  withClient: boolean,
+): Promise<LauncherSnapshot> {
+  if (!isTauri) {
+    await demoDelay(80);
+    demoState.settings.local = {
+      enabled,
+      kitPath: kitPath?.trim() ? kitPath.trim() : null,
+      withClient,
+    };
+    return cloneSnapshot();
+  }
+  return invoke<LauncherSnapshot>("set_local_settings", {
+    enabled,
+    kitPath,
+    withClient,
+  });
+}
+
+export async function startLocalBackend(): Promise<LocalActionReport> {
+  if (!isTauri) {
+    await demoDelay(600);
+    const alreadyRunning = demoLocalServices;
+    demoLocalServices = true;
+    return {
+      status: demoLocalStatus(),
+      steps: alreadyRunning
+        ? ["A helyi szerver már fut (demó)."]
+        : [
+            "MongoDB elindult (PID 5200, 127.0.0.1:27017).",
+            "Reload Backend elindult (PID 6100, HTTP 127.0.0.1:3551, XMPP/matchmaker 80).",
+          ],
+    };
+  }
+  return invoke<LocalActionReport>("start_local_backend");
+}
+
+export async function stopLocalBackend(): Promise<LocalActionReport> {
+  if (!isTauri) {
+    await demoDelay(300);
+    const wasRunning = demoLocalServices;
+    demoLocalServices = false;
+    return {
+      status: demoLocalStatus(),
+      steps: wasRunning
+        ? ["Reload Backend leállítva (PID 6100).", "MongoDB leállítva (PID 5200)."]
+        : ["A helyi szerver éppen nem fut (demó)."],
+    };
+  }
+  return invoke<LocalActionReport>("stop_local_backend");
+}
+
+/** Tallózó a Starless B1 készletmappa kiválasztásához. */
+export async function pickKitDirectory(): Promise<string | null> {
+  if (!isTauri) {
+    await demoDelay(150);
+    return DEMO_KIT_ROOT;
+  }
+  const selected = await open({
+    directory: true,
+    multiple: false,
+    title: "Válaszd ki a Starless B1 készlet mappáját (starless-b1)",
+  });
+  return typeof selected === "string" ? selected : null;
 }
 
 /* ------------------------------------------------------------------ */

@@ -375,8 +375,10 @@ function Start-All {
 }
 
 function Stop-Tracked {
-    param([string]$Name, [string]$PidFile, [string]$ProcessName, [switch]$Tree)
-    $proc = Get-B1TrackedProcess -PidFile $PidFile -ExpectedName $ProcessName
+    param([string]$Name, [string]$PidFile, [string[]]$ProcessNames, [switch]$Tree)
+    # The backend PID file holds cmd.exe when tools\b1 started it (WMI wrapper)
+    # and node.exe when the Starless launcher started it directly.
+    $proc = Get-B1TrackedProcess -PidFile $PidFile -ExpectedName $ProcessNames
     if ($proc) {
         if ($Tree) { Stop-B1Tree -ProcessId $proc.Id }
         else { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
@@ -392,9 +394,10 @@ function Stop-Tracked {
 }
 
 function Stop-All {
-    # Reload Backend runs under a cmd.exe launcher, so stop the whole process tree.
-    Stop-Tracked -Name "Reload Backend" -PidFile (Join-Path $script:Layout.RunDir "backend.pid") -ProcessName "cmd" -Tree
-    Stop-Tracked -Name "MongoDB" -PidFile (Join-Path $script:Layout.RunDir "mongod.pid") -ProcessName "mongod"
+    # Reload Backend runs under a cmd.exe launcher (or directly as node.exe when
+    # the Starless launcher started it), so stop the whole process tree.
+    Stop-Tracked -Name "Reload Backend" -PidFile (Join-Path $script:Layout.RunDir "backend.pid") -ProcessNames @("cmd", "node") -Tree
+    Stop-Tracked -Name "MongoDB" -PidFile (Join-Path $script:Layout.RunDir "mongod.pid") -ProcessNames @("mongod")
     foreach ($p in @(3551, 27017, 80)) {
         for ($i = 0; $i -lt 15 -and (Test-TcpPort -Port $p); $i++) { Start-Sleep -Milliseconds 200 }
         if (Test-TcpPort -Port $p) { Write-B1Warn "Port $p is still in use by: $(Get-PortListenerText -Port $p)" }

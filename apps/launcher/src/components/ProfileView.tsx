@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from "react";
 
 import { describeError } from "../lib/errors";
-import type { BuildInfo, Profile } from "../lib/types";
+import type {
+  BuildInfo,
+  LauncherSnapshot,
+  LocalSettings,
+  LogLevel,
+  Profile,
+} from "../lib/types";
 import {
   IconAlert,
   IconCheck,
@@ -11,6 +17,7 @@ import {
   IconStop,
   IconTrash,
 } from "./icons";
+import { LocalServerCard } from "./LocalServerCard";
 
 type ProfileViewProps = {
   profile: Profile;
@@ -19,11 +26,14 @@ type ProfileViewProps = {
   pid?: number;
   launching: boolean;
   stopping: boolean;
+  local: LocalSettings;
   onLaunch: () => void;
   onStop: () => void;
   onSave: (name: string, extraArgs: string) => Promise<void>;
   onRescan: () => Promise<void>;
   onRemove: () => Promise<void>;
+  onSnapshot: (snapshot: LauncherSnapshot) => void;
+  addLog: (level: LogLevel, message: string) => void;
 };
 
 /**
@@ -37,11 +47,14 @@ export function ProfileView({
   pid,
   launching,
   stopping,
+  local,
   onLaunch,
   onStop,
   onSave,
   onRescan,
   onRemove,
+  onSnapshot,
+  addLog,
 }: ProfileViewProps) {
   const [name, setName] = useState(profile.name);
   const [extraArgs, setExtraArgs] = useState(profile.extraArgs);
@@ -196,7 +209,9 @@ export function ProfileView({
               ? "A játék fut. A launcher figyeli a folyamatot – ha kilépsz a játékból, itt is frissül az állapot."
               : exeMissing
                 ? "A játék exe hiányzik. Ellenőrizd a mappát az „Újraellenőrzés” gombbal, vagy töröld a profilt."
-                : "A játék a saját gépeden, a profil mappájából indul. A Starless nem tölt le és nem módosít játékfájlokat."}
+                : local.enabled
+                  ? "Indításkor a Starless Local szerver elindul (ha még nem fut), és a készlet DLL-jei injektálódnak a játékba."
+                  : "A játék a saját gépeden, a profil mappájából indul. A Starless nem tölt le és nem módosít játékfájlokat."}
           </p>
         </div>
       </section>
@@ -348,6 +363,8 @@ export function ProfileView({
           )}
         </section>
       </div>
+
+      <LocalServerCard local={local} onSnapshot={onSnapshot} addLog={addLog} />
     </div>
   );
 }

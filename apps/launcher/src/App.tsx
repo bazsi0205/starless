@@ -272,6 +272,29 @@ export default function App() {
           result.args.length > 0 ? ` (${result.args.join(" ")})` : ""
         }`,
       );
+      if (result.local) {
+        addLog("info", `Starless Local készlet: ${result.local.kitPath}`);
+        for (const step of result.local.backendSteps) {
+          addLog("info", `Starless Local: ${step}`);
+        }
+        const names = result.local.injected.map(
+          (dll) => dll.split(/[\\/]/).pop() ?? dll,
+        );
+        if (names.length > 0) {
+          addLog(
+            "success",
+            `Starless Local: ${names.join(", ")} injektálva (PID ${result.pid}).`,
+          );
+        }
+        if (result.local.injectError) {
+          const done =
+            names.length > 0 ? ` (eddig injektálva: ${names.join(", ")})` : "";
+          addLog(
+            "error",
+            `Starless Local: az injektálás megszakadt${done} – ${result.local.injectError}`,
+          );
+        }
+      }
       if (!profile.isTarget) {
         addLog(
           "warn",
@@ -466,11 +489,14 @@ export default function App() {
               pid={pids[selected.id]}
               launching={launchingId === selected.id}
               stopping={stoppingId === selected.id}
+              local={snapshot.settings.local}
               onLaunch={() => void handleLaunch(selected)}
               onStop={() => void handleStop(selected)}
               onSave={(name, extraArgs) => handleSave(selected, name, extraArgs)}
               onRescan={() => handleRescan(selected)}
               onRemove={() => handleRemove(selected)}
+              onSnapshot={setSnapshot}
+              addLog={addLog}
             />
           ) : (
             <EmptyState onAdd={() => setDialogOpen(true)} />

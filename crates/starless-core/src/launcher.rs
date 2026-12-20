@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{guess_build_id, is_target_build};
+use crate::{guess_build_id, is_target_build, LocalSettings};
 
 /// File name of the Windows game client Starless launches.
 pub const GAME_EXECUTABLE_NAME: &str = "FortniteClient-Win64-Shipping.exe";
@@ -223,6 +223,9 @@ pub struct AppSettings {
     /// Id of the currently selected profile.
     #[serde(default)]
     pub selected_profile_id: Option<String>,
+    /// "Starless Local" (B1 kit) options; older settings files default this.
+    #[serde(default)]
+    pub local: LocalSettings,
 }
 
 impl AppSettings {
@@ -590,6 +593,22 @@ mod tests {
 
         fs::write(&path, "not json").expect("write corrupt");
         assert_eq!(load_settings(&path), AppSettings::default());
+    }
+
+    #[test]
+    fn legacy_settings_without_local_section_use_defaults() {
+        let raw = r#"{"profiles":[],"selectedProfileId":null}"#;
+        let parsed: AppSettings = serde_json::from_str(raw).expect("parse legacy settings");
+        assert_eq!(parsed.local, LocalSettings::default());
+
+        let mut settings = AppSettings::default();
+        settings.local.enabled = true;
+        settings.local.with_client = true;
+        settings.local.kit_path = Some(PathBuf::from(r"C:\starless-b1"));
+        let json = serde_json::to_string(&settings).expect("serialize settings");
+        assert!(json.contains("\"local\""), "{json}");
+        let roundtrip: AppSettings = serde_json::from_str(&json).expect("parse settings");
+        assert_eq!(roundtrip, settings);
     }
 
     #[test]

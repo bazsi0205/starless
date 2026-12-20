@@ -25,9 +25,46 @@ export type Profile = {
   isTarget: boolean;
 };
 
+export type LocalSettings = {
+  /** Helyi szerver indítása és DLL-injektálás a játék indításakor. */
+  enabled: boolean;
+  /** Kézzel beállított B1 készletmappa; null = automatikus felismerés. */
+  kitPath: string | null;
+  /** Az opcionális ErbiumClient.dll injektálása is. */
+  withClient: boolean;
+};
+
 export type AppSettings = {
   profiles: Profile[];
   selectedProfileId: string | null;
+  local: LocalSettings;
+};
+
+export type LocalStatus = {
+  kitPath: string | null;
+  kitExists: boolean;
+  ready: boolean;
+  backendReady: boolean;
+  missing: string[];
+  mongodbRunning: boolean;
+  backendPortOpen: boolean;
+  backendHealthy: boolean;
+  xmppPortOpen: boolean;
+  servicesRunning: boolean;
+  mongodPid: number | null;
+  backendPid: number | null;
+};
+
+export type LocalActionReport = {
+  status: LocalStatus;
+  steps: string[];
+};
+
+export type LocalLaunchInfo = {
+  kitPath: string;
+  backendSteps: string[];
+  injected: string[];
+  injectError: string | null;
 };
 
 export type LauncherSnapshot = {
@@ -50,6 +87,8 @@ export type LaunchResult = {
   pid: number;
   executable: string;
   args: string[];
+  /** Csak akkor van kitöltve, ha az indítás a Starless Local készleten át történt. */
+  local: LocalLaunchInfo | null;
 };
 
 export type LogLevel = "info" | "success" | "warn" | "error";

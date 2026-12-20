@@ -85,7 +85,7 @@
 
 **Kész, ha:** van egy rövid összehasonlító táblázat és egy elsődleges választás. ✅ (az összehasonlítás és a választás megvan; a gyakorlati 13.40-es tesztek a B1 első lépései)
 
-### B1 – Lokális szerver összerakása (1–3 hét) ← *most itt tartunk*
+### B1 – Lokális szerver összerakása (1–3 hét)
 
 - [x] Helyi szerver-készlet (`starless-b1\`): Erbium + Reload Backend + Tellurium + MongoDB build, konfiguráció, `tools\b1\b1.cmd` vezérlés (setup/build/start/stop/restart/status/create-account)
 - [x] DLL-injektálás Rustból (`starless-core` `inject` modul + `starless inject` CLI; `LoadLibraryW` + `CreateRemoteThread`, Tellurium → Erbium sorrend, ADR-013) – teszt-folyamattal igazolva 13.40 build nélkül
@@ -95,13 +95,14 @@
 - [x] Lépések dokumentálása magyarul: [`B1-LOKALIS-SZERVER.md`](B1-LOKALIS-SZERVER.md)
 - [ ] Angol nyelvű összefoglaló a magyar útmutató alapján (a B2 launcher-dokumentációval)
 
-### B2 – Integráció a Starless launcherbe (2–4 hét)
+### B2 – Integráció a Starless launcherbe (2–4 hét) ← *most itt tartunk*
 
-- [ ] „Starless Local” profil: build mappa, backend, redirect, indítás egy gombbal
+- [x] „Starless Local” profil: build mappa, backend, redirect, indítás egy gombbal – a launcher „Starless Local” kártyája (kapcsoló, készletmappa, állapot, backend indítás/leállítás), az `Indítás` gomb a készlet backendjét is elindítja és a DLL-eket betölti (a redirectet a készlet Tellurium.dll-je adja) – [ADR-014](DECISIONS.md)
 - [x] DLL-betöltés alapja Rustból: `starless-core::inject` (folyamatkeresés, `LoadLibraryW` + `CreateRemoteThread`, hibakezelés) + `starless inject` CLI (ADR-013)
-- [ ] DLL-betöltés a launcherből a core injektorára építve (Erbium, Tellurium, opcionálisan ErbiumClient)
-- [ ] Folyamatok kezelése Rustból (indítás, leállítás, naplók, hibakezelés)
-- [ ] Konfiggenerálás, portütközések kezelése, egészségellenőrzés
+- [x] DLL-betöltés a launcherből a core injektorára építve (Erbium, Tellurium, opcionálisan ErbiumClient) – `launch_profile_with_kit`, Tellurium → Erbium sorrend, 2 mp várakozás, hibánál a játék futva marad és a hiba a naplóba kerül
+- [x] Folyamatok kezelése Rustból (indítás, leállítás, naplók, hibakezelés) – `starless-core::local` (`CreateProcessW` + `CREATE_NO_WINDOW`, `run\*.pid`, `logs\*`, `taskkill /T /F`), a `tools\b1` scriptekkel közös PID-fájlokkal
+- [x] Konfiggenerálás (`tools\b1\b1.cmd setup`), portütközések kezelése, egészségellenőrzés – a launcher ellenőrzi a készletet és a portokat (80/3551/27017), a `/unknown` végponton méri a backend egészségét; a készlet konfigurációját a `b1.cmd setup` írja
+- [ ] Élő 13.40-es teszt a launcherből: „Starless Local” indítás + DLL-injektálás + bejelentkezés + solo meccs a felhasználó saját 13.40-es buildjével (a CLI-s és backend-oldali tesztek készen vannak)
 
 ### B3 – Zárt teszt (1–2 hét)
 
