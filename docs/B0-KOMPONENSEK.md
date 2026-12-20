@@ -94,12 +94,13 @@ Az elsődleges B útvonal komponenseit a repón kívüli `starless-b1\` mappába
 - **Backend-teszt (13.40 build nélkül):** `/unknown` → 200; OAuth `password` grant → 200 (`access_token`, `refresh_token`), `/account/api/oauth/verify` → 200; rossz jelszó → 400; `client_credentials` → 200; `create-account` létrehozza a user + 12 profil + friends + userstats dokumentumot. A próbafiókot a teszt után töröltük.
 - **Műveletek:** `setup`, `build`, `start`, `stop`, `restart`, `status`, `create-account` – csővezetékbe kötött kimenettel is azonnal visszatérnek (a háttérfolyamatokat WMI-vel, a hívó csővezetékétől függetlenül indítjuk).
 - **Miért Node 22:** a Reload által használt `buffer-equal-constant-time` `SlowBuffer`-t használ, ami a rendszer Node 26-jában már nincs; Node 22 LTS-sel fut.
-- **Még nincs kész:** a DLL-ek betöltése a Fortnite-ba és az élő 13.40-es játékteszt (Erbium UDP 7777, bejelentkezés, solo meccs).
+- **DLL-injektálás (2026.12.20., ADR-013):** a saját Rust injektor (`starless-core` `inject` + `starless inject` CLI) teszt-folyamattal igazolva: 3 DLL (köztük ékezetes útvonalról) betöltve, `DllMain`-ok lefutottak; `DLL_PROCESS_ATTACH`-ra `FALSE`-t adó DLL hibaként elutasítva; hiányzó DLL előbb elutasítva, mint hogy bármi betöltődne; több azonos nevű folyamatnál `--pid` bekérése; `--wait`/`--delay` működik.
+- **Még nincs kész:** a DLL-ek betöltése a 13.40-es Fortnite-ba és az élő 13.40-es játékteszt (Erbium UDP 7777, bejelentkezés, solo meccs).
 
 ## B1 tesztterv (saját 13.40 builddel)
 
 1. **Előkészítés:** saját, jogszerűen birtokolt 13.40 (CL 14113327) Windows-telepítés egy külön mappában; a launcher profil ezt a mappát kapja meg.
-2. **Elsődleges út – Erbium + Reload + Tellurium:** a `starless-b1\dist\` DLL-jeinek (Erbium.dll, Tellurium.dll, opcionálisan ErbiumClient.dll) betöltése a Fortnite folyamatába; a helyi backend indítása (`tools\b1\b1.cmd start`), fiók (`create-account`), bejelentkezés, Erbium ImGui (solo / „Start Bus Early”, 7777 UDP), locker/shop, majd solo meccs végigjátszása.
+2. **Elsődleges út – Erbium + Reload + Tellurium:** a `starless-b1\dist\` DLL-jeinek (Erbium.dll, Tellurium.dll, opcionálisan ErbiumClient.dll) betöltése a Fortnite folyamatába a `starless inject` CLI-vel (`--kit-dir ..\starless-b1\dist`); a helyi backend indítása (`tools\b1\b1.cmd start`), fiók (`create-account`), bejelentkezés, Erbium ImGui (solo / „Start Bus Early”, 7777 UDP), locker/shop, majd solo meccs végigjátszása.
 3. **Tartalék út – FortExternalServer:** `FortExternalServer.exe` a build gyökerébe, `Configuration.h` (`Playlist_DefaultSolo`, `MapToLoad`, `Port`), solo meccs és LAN csatlakozás egy második gépről – csak akkor, ha az elsődleges út 13.40-en nem működik.
 4. **Rögzítés:** melyik útvonal működik stabilan 13.40-en, milyen portokon, milyen indítási argumentumokkal és DLL-betöltési sorrenddel; hibák és megoldásaik a B1 dokumentumba.
 5. **Launcher (B2):** a nyertes útvonalhoz „Starless Local” profil, folyamatkezelés Rustból, konfiggenerálás, egészségellenőrzés és leállítás.
@@ -107,7 +108,7 @@ Az elsődleges B útvonal komponenseit a repón kívüli `starless-b1\` mappába
 ## Nyitott kérdések
 
 - Van-e a felhasználónak saját, jogszerűen birtokolt 13.40-es Windows-telepítése? (A B1 élő teszt előfeltétele.)
-- Hogyan töltjük be a DLL-eket az első teszthez: kézi injectorral, vagy rögtön a Rust launcherbe épített injektálással (B2)? (Döntés a következő lépésben.)
+- ~~Hogyan töltjük be a DLL-eket az első teszthez?~~ → Eldöntve (ADR-013): saját Rust injektor a `starless-core`-ban + `starless inject` CLI (`LoadLibraryW` + `CreateRemoteThread`, Tellurium → Erbium, opcionálisan ErbiumClient); a launcherbe építés a B2 feladata. 13.40-es játékkal még nem tesztelt.
 - A `FortExternalServer.exe` fordítása kész (tartalék); a tényleges futtatás a 13.40-es klienssel hátra van.
 
 ## Források (ellenőrizve: 2026-12-18.)

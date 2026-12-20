@@ -47,8 +47,8 @@ starless/
 ├─ .github/workflows/      # CI (Rust: fmt, clippy, test, build; web: lint, build)
 ├─ .vscode/                # ajánlott kiegészítők
 ├─ crates/
-│  ├─ starless-core/       # közös logika: célverzió, build-felismerés, launcher (profilok, scan), hírek
-│  ├─ starless-cli/        # `starless` parancssori eszköz (target, scan, doctor, news)
+│  ├─ starless-core/       # közös logika: célverzió, build-felismerés, launcher (profilok, scan), hírek, DLL-injektálás
+│  ├─ starless-cli/        # `starless` parancssori eszköz (target, scan, doctor, news, inject)
 │  └─ starless-api/        # Axum + SQLite (SQLx): olvasás + tokenes hír-CRUD (POST/PUT/DELETE)
 ├─ apps/
 │  └─ launcher/            # Tauri 2 launcher (React + TypeScript UI, Rust parancsok)
@@ -80,6 +80,9 @@ cargo run -p starless-cli -- scan "C:\Games\Fortnite-13.40"
 # A legfrissebb hírek listázása (magyarul / angolul)
 cargo run -p starless-cli -- news --limit 3
 cargo run -p starless-cli -- news --lang en
+
+# DLL-ek betöltése futó 13.40-es játékba a starless-b1\dist készletből (Windows; részletek a B1 útmutatóban)
+cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist --wait 120 --delay 5
 
 # API indítása (http://127.0.0.1:8080/health) – első induláskor létrehozza a starless.db-t
 cargo run -p starless-api
@@ -134,7 +137,17 @@ tools\b1\b1.cmd create-account   # helyi fiók (e-mail, játékbeli név, jelsz�
 tools\b1\b1.cmd stop
 ```
 
-Előkészítés: Git + VS 2022 Build Tools (C++ munkaterhelés), kb. 2,5 GB hely; a Node.js és a MongoDB hordozható példányát a `setup` tölti le, külön telepítés nem kell. A buildelt DLL-ek (`Erbium.dll`, `ErbiumClient.dll`, `Tellurium.dll`) a `starless-b1\dist\` mappába kerülnek. A **13.40-es játékba töltésük és az élő teszt még hátra van** (saját, jogszerűen birtokolt 13.40 build kell hozzá). Részletes útmutató, portok, konfiguráció, hibaelhárítás: [`docs/B1-LOKALIS-SZERVER.md`](docs/B1-LOKALIS-SZERVER.md).
+Előkészítés: Git + VS 2022 Build Tools (C++ munkaterhelés), kb. 2,5 GB hely; a Node.js és a MongoDB hordozható példányát a `setup` tölti le, külön telepítés nem kell. A buildelt DLL-ek (`Erbium.dll`, `ErbiumClient.dll`, `Tellurium.dll`) a `starless-b1\dist\` mappába kerülnek.
+
+A futó játékba a DLL-eket a saját Rust injektorral, a `starless` CLI-vel lehet betölteni (ADR-013: `LoadLibraryW` távoli szálon, `Tellurium.dll` → `Erbium.dll`, opcionálisan `ErbiumClient.dll`):
+
+```powershell
+# a starless mappából, a már futó 13.40-es játékhoz
+cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist
+cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist --with-client
+```
+
+A teljes útmutató, portok, konfiguráció, hibaelhárítás és a 13.40-es élő teszt lépései: [`docs/B1-LOKALIS-SZERVER.md`](docs/B1-LOKALIS-SZERVER.md). Az injektor teszt-folyamattal igazolva; a **13.40-es Fortnite-ba töltés és az élő teszt még hátra van** (saját, jogszerűen birtokolt 13.40 build kell hozzá).
 
 ### Launcher (Tauri 2)
 
@@ -177,6 +190,7 @@ A launcher „Hírek” ablaka szintén a Starless API-t kéri (`/api/v1/news` �
 - [x] Launcher nyilvános kiadása: GitHub Release `v0.1.0` (NSIS `.exe`, MSI, `SHA256SUMS.txt`) + letöltési linkek a weboldalon
 - [ ] Buildek szerkesztése admin végpontokról (opcionális, egyelőre olvashatók)
 - [x] B1 helyi szerver-készlet (Erbium + Reload Backend + Tellurium + hordozható MongoDB 6.0.28 / Node.js 22.24.0 LTS): `setup`/`build`/`start`/`stop`/`status`/`create-account`, backend-oldali teszt zöld (13.40 build nélkül)
+- [x] DLL-injektálás Rustból: `starless-core` `inject` modul + `starless inject` CLI (LoadLibraryW, Tellurium → Erbium sorrend, `--kit-dir`/`--pid`/`--wait`/`--delay`/`--with-client`), teszt-folyamattal igazolva (ADR-013)
 - [ ] Self-hosted 13.40 élő játékteszt (elsődleges: DLL-betöltés 13.40 buildbe, bejelentkezés, solo meccs; tartalék: FortExternalServer `season-13`)
 - [ ] Hosted alfa (C szakasz)
 

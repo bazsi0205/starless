@@ -4,8 +4,10 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+mod inject;
 mod launcher;
 mod news;
+pub use inject::*;
 pub use launcher::*;
 pub use news::*;
 

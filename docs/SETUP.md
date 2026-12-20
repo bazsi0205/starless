@@ -91,6 +91,9 @@ cargo run -p starless-cli -- scan "C:\Games\Fortnite-13.40"
 # Környezet-ellenőrzés
 cargo run -p starless-cli -- doctor
 
+# DLL-ek betöltése futó játékba (Windows; B1 készlet – részletek: B1-LOKALIS-SZERVER.md)
+cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist --wait 120 --delay 5
+
 # API indítása
 cargo run -p starless-api
 ```

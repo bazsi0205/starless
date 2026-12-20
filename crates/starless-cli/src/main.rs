@@ -1,9 +1,11 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::Duration;
 
 use clap::{Parser, Subcommand};
 use starless_core::{
-    guess_build_id, is_target_build, news_catalog, target_build_info, TARGET_BUILD,
+    guess_build_id, inject_dll, is_target_build, kit_dll_paths, news_catalog, resolve_dll_path,
+    resolve_inject_target, target_build_info, GAME_EXECUTABLE_NAME, TARGET_BUILD,
 };
 
 #[derive(Parser)]
@@ -33,6 +35,51 @@ enum Commands {
         #[arg(long, default_value_t = 5)]
         limit: usize,
     },
+    /// DLL(ek) betöltése futó Fortnite-folyamatba (Windows; a B1 készlet DLL-jeihez)
+    Inject {
+        /// A célfolyamat neve
+        #[arg(long, default_value = GAME_EXECUTABLE_NAME)]
+        process: String,
+        /// Konkrét folyamat-azonosító; ha meg van adva, a --process és a --wait nem számít
+        #[arg(long)]
+        pid: Option<u32>,
+        /// Egy DLL, ebben a sorrendben (többször megadható)
+        #[arg(long, value_name = "DLL", conflicts_with = "kit_dir")]
+        dll: Vec<PathBuf>,
+        /// Starless B1 készletmappa: Tellurium.dll, majd Erbium.dll innen
+        #[arg(long, value_name = "MAPPA")]
+        kit_dir: Option<PathBuf>,
+        /// Az opcionális ErbiumClient.dll-t is betölti (csak --kit-dir mellett)
+        #[arg(long, requires = "kit_dir")]
+        with_client: bool,
+        /// Ennyi másodpercig vár a folyamat megjelenésére
+        #[arg(long, default_value_t = 0)]
+        wait: u64,
+        /// Injektálás előtti várakozás másodpercben (pl. a játék betöltődésére)
+        #[arg(long, default_value_t = 0)]
+        delay: u64,
+    },
+}
+
+/// Builds the DLL list for the `inject` command from `--kit-dir` or `--dll`.
+fn resolve_inject_dlls(
+    dll: &[PathBuf],
+    kit_dir: Option<&Path>,
+    with_client: bool,
+) -> Result<Vec<PathBuf>, String> {
+    if let Some(kit_dir) = kit_dir {
+        return Ok(kit_dll_paths(kit_dir, with_client));
+    }
+    if with_client {
+        return Err("A --with-client csak --kit-dir mellett használható.".to_string());
+    }
+    if dll.is_empty() {
+        return Err(
+            "Adj meg legalább egy DLL-t (--dll <útvonal>), vagy egy B1 készletmappát (--kit-dir <mappa>)."
+                .to_string(),
+        );
+    }
+    Ok(dll.to_vec())
 }
 
 fn main() -> ExitCode {
@@ -105,7 +152,102 @@ fn main() -> ExitCode {
                 );
             }
         }
+        Commands::Inject {
+            process,
+            pid,
+            dll,
+            kit_dir,
+            with_client,
+            wait,
+            delay,
+        } => {
+            let dlls = match resolve_inject_dlls(&dll, kit_dir.as_deref(), with_client) {
+                Ok(dlls) => dlls,
+                Err(message) => {
+                    eprintln!("Hiba: {message}");
+                    return ExitCode::from(2);
+                }
+            };
+            // Validate every path before the first injection so a typo cannot
+            // leave the game with only half of the DLLs loaded.
+            let dlls: Vec<PathBuf> = match dlls.iter().map(|path| resolve_dll_path(path)).collect()
+            {
+                Ok(resolved) => resolved,
+                Err(error) => {
+                    eprintln!("Hiba: {error}");
+                    return ExitCode::from(1);
+                }
+            };
+
+            let target = match resolve_inject_target(pid, &process, Duration::from_secs(wait)) {
+                Ok(target) => target,
+                Err(error) => {
+                    eprintln!("Hiba: {error}");
+                    return ExitCode::from(1);
+                }
+            };
+
+            if delay > 0 {
+                println!("Várakozás {delay} másodpercet az injektálás előtt...");
+                std::thread::sleep(Duration::from_secs(delay));
+            }
+
+            if pid.is_some() {
+                println!("Célfolyamat: PID {target}");
+            } else {
+                println!("Célfolyamat: {process} (PID {target})");
+            }
+
+            for dll_path in &dlls {
+                match inject_dll(target, dll_path) {
+                    Ok(report) => {
+                        let name = report
+                            .dll
+                            .file_name()
+                            .unwrap_or(report.dll.as_os_str())
+                            .to_string_lossy();
+                        println!("[ok] {name} betöltve (PID {})", report.pid);
+                    }
+                    Err(error) => {
+                        eprintln!("[hiba] {error}");
+                        return ExitCode::from(1);
+                    }
+                }
+            }
+            println!("Kész: {} DLL betöltve.", dlls.len());
+        }
     }
 
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inject_dll_list_comes_from_kit_dir_or_flags() {
+        let kit = Path::new(r"C:\starless-b1\dist");
+        assert_eq!(
+            resolve_inject_dlls(&[], Some(kit), false).expect("kit dlls"),
+            vec![kit.join("Tellurium.dll"), kit.join("Erbium.dll")]
+        );
+        assert_eq!(
+            resolve_inject_dlls(&[], Some(kit), true).expect("kit dlls with client"),
+            vec![
+                kit.join("Tellurium.dll"),
+                kit.join("Erbium.dll"),
+                kit.join("ErbiumClient.dll")
+            ]
+        );
+
+        let custom = vec![PathBuf::from("a.dll"), PathBuf::from("b.dll")];
+        assert_eq!(
+            resolve_inject_dlls(&custom, None, false).expect("explicit dlls"),
+            custom
+        );
+
+        assert!(resolve_inject_dlls(&[], None, false).is_err());
+        assert!(resolve_inject_dlls(&[], None, true).is_err());
+    }
 }

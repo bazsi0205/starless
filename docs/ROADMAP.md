@@ -88,8 +88,9 @@
 ### B1 – Lokális szerver összerakása (1–3 hét) ← *most itt tartunk*
 
 - [x] Helyi szerver-készlet (`starless-b1\`): Erbium + Reload Backend + Tellurium + MongoDB build, konfiguráció, `tools\b1\b1.cmd` vezérlés (setup/build/start/stop/restart/status/create-account)
+- [x] DLL-injektálás Rustból (`starless-core` `inject` modul + `starless inject` CLI; `LoadLibraryW` + `CreateRemoteThread`, Tellurium → Erbium sorrend, ADR-013) – teszt-folyamattal igazolva 13.40 build nélkül
 - [x] Backend-oldali teszt 13.40 build nélkül: health, fióklétrehozás, OAuth password grant + verify, DB-dokumentumok; részletek: [`B1-LOKALIS-SZERVER.md`](B1-LOKALIS-SZERVER.md)
-- [ ] 13.40 build + a `dist\` DLL-jeinek betöltése (Erbium, Tellurium, opcionálisan ErbiumClient) + backend egy gépen
+- [ ] 13.40 build + a `dist\` DLL-jeinek betöltése (Erbium, Tellurium, opcionálisan ErbiumClient) + backend egy gépen – az injektor kész (`starless inject`), a valódi játékba töltés hátra van
 - [ ] Solo meccs végigjátszása 13.40-en (Erbium UDP 7777, bejelentkezés a saját backenddel)
 - [x] Lépések dokumentálása magyarul: [`B1-LOKALIS-SZERVER.md`](B1-LOKALIS-SZERVER.md)
 - [ ] Angol nyelvű összefoglaló a magyar útmutató alapján (a B2 launcher-dokumentációval)
@@ -97,7 +98,8 @@
 ### B2 – Integráció a Starless launcherbe (2–4 hét)
 
 - [ ] „Starless Local” profil: build mappa, backend, redirect, indítás egy gombbal
-- [ ] DLL-betöltés (Erbium, Tellurium, ErbiumClient) Rustból, a launcherből
+- [x] DLL-betöltés alapja Rustból: `starless-core::inject` (folyamatkeresés, `LoadLibraryW` + `CreateRemoteThread`, hibakezelés) + `starless inject` CLI (ADR-013)
+- [ ] DLL-betöltés a launcherből a core injektorára építve (Erbium, Tellurium, opcionálisan ErbiumClient)
 - [ ] Folyamatok kezelése Rustból (indítás, leállítás, naplók, hibakezelés)
 - [ ] Konfiggenerálás, portütközések kezelése, egészségellenőrzés
 

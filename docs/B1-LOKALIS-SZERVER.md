@@ -1,6 +1,6 @@
 # B1 – Starless helyi 13.40 szerver (Erbium + Reload Backend + Tellurium)
 
-> **Állapot:** a helyi szerver-készlet elkészült, és backend-oldalról végig teszteltük (2026.12.18.). A játékon belüli, élő 13.40-es próba még hátra van: ahhoz a felhasználó saját, jogszerűen birtokolt 13.40-es Fortnite-telepítése kell.
+> **Állapot:** a helyi szerver-készlet elkészült, és backend-oldalról végig teszteltük (2026.12.18.). A **DLL-injektálás** is elkészült: a `starless inject` CLI a saját Rust core injektorával tölti be a DLL-eket (ADR-013), teszt-folyamattal igazolva (2026.12.20.), 13.40-es játékkal még nem. Az élő 13.40-es próba hátra van: ahhoz a felhasználó saját, jogszerűen birtokolt 13.40-es Fortnite-telepítése kell.
 > **Döntés:** a B útvonal elsődleges (ADR-011): **Erbium + Reload Backend + Tellurium**. A FortExternalServer `season-13` a tartalék solo/LAN út.
 
 Ez az útmutató kezdőknek is végigvezet mindenen: mit tesz melyik komponens, hogyan kell felállítani és indítani, hogyan kell fiókot létrehozni, mi működik már most, és mi következik a 13.40-es játékbuilddel.
@@ -56,6 +56,8 @@ tools\b1\b1.cmd create-account
 # 5) Leállítás
 tools\b1\b1.cmd stop
 ```
+
+A készlet indítása (és a fiók létrehozása) után a saját 13.40-es játékba a DLL-eket a `starless` CLI-vel lehet betölteni – lásd a [10. pontot](#10-mi-következik-élő-1340-es-teszt).
 
 További parancsok:
 
@@ -181,10 +183,11 @@ Az alábbiakat valódi futó MongoDB + Reload Backend ellen ellenőriztük (a pr
 | Fióklétrehozás (`create-account`) | létrejött a user + 12 profil + friends + userstats dokumentum |
 | `start` / `stop` / `restart` / `status` | működik; átlagosan ~13 mp az indulás, ~7 mp a leállítás |
 | Csővezetékbe tett kimenet (`b1.cmd start \| ...`) | a parancs azonnal visszatér, a háttérfolyamatok életben maradnak |
+| `starless inject` (saját Rust injektor, ADR-013) | teszt-folyamatba 3 DLL (köztük ékezetes útvonalról) betöltve, a `DllMain`-ok lefutottak; hibás (`DllMain` = FALSE) és hiányzó DLL esetén tiszta hiba; több azonos nevű folyamatnál `--pid`-ot kér (13.40-es Fortnite-bal még nem tesztelt) |
 
 A háttérfolyamatokat szándékosan a WMI `Win32_Process.Create` hívásával indítjuk (nem sima `Start-Process`-szel), mert Windows PowerShell 5.1 alatt az utóbbi örökli a hívó stdout-csővezetékét, és a `b1.cmd start | Tee-Object ...` típusú parancsok addig várnának, amíg a szerver le nem áll.
 
-**Mi nincs még tesztelve:** maga a Fortnite-játékindítás és a DLL-ek betöltése (ehhez 13.40-es build kell). Az Erbium UDP 7777-es gameserver csak a játékban, az `Erbium.dll` betöltése után indul el.
+**Mi nincs még tesztelve:** maga a Fortnite-játékindítás és a DLL-ek betöltése a 13.40-es Fortnite-ba (ehhez 13.40-es build kell). Az Erbium UDP 7777-es gameserver csak a játékban, az `Erbium.dll` betöltése után indul el.
 
 ## 7. Miért ezek a verziók?
 
@@ -219,6 +222,11 @@ Ez a rész a B2/B3 (launcher + zárt teszt) feladata lesz, ahol a launcher konfi
 | A `status` „local changes”-t ír a Reload Backendnél | Normális: a `Config\config.json`-t a mi beállításainkra írtuk, az `npm install` pedig a `package-lock.json`-t és a `tokenManager\tokens.json`-t módosíthatja. |
 | AV/SmartScreen riasztás a saját buildű DLL-ekre/exe-re | A DLL-injektáló komponensek (Erbium, Tellurium) és a saját fordítású binárisok aláíratlanok; ez ezeknél a közösségi komponenseknél várható. Csak megbízható forrásból származó fájlt futtass; a Starless repó nem terjeszt kész binárist. |
 | „Nem indul a játék / nem történik semmi” | A DLL-eket még be kell tölteni a Fortnite folyamatába (lásd 10. pont). Az Erbium UDP 7777 csak ezután figyel. |
+| `starless inject`: „Nem található futó folyamat…” | A játék még nem indult el, vagy más a folyamat neve. Indítsd el a Fortnitét, vagy használd a `--wait <mp>` opciót. |
+| `starless inject`: „Több folyamat is fut…” | Egyszerre több `FortniteClient-Win64-Shipping.exe` fut (pl. egy korábbi nem zárt be). Zárd be a feleslegeset, vagy add meg a cél PID-jét: `--pid <szám>`. |
+| `starless inject`: „…NULL-t adott vissza” (`LoadLibraryW`) | A DLL nem tölthető be a folyamatba: nem 64 bites a DLL vagy a folyamat, hiányzó függőség, vagy a `DllMain` `FALSE`-t adott. Ellenőrizd, hogy a `starless-b1\dist\` friss buildjeit használod-e. |
+| `starless inject`: „Nem sikerült megnyitni a(z) … PID-ű folyamatot (hibakód: 5)” | A folyamat zártabb jogosultsággal fut (vagy védett). Indítsd a terminált rendszergazdaként, vagy a launcherből indítsd a játékot. |
+| `starless inject`: „A DLL-injektálás csak Windows alatt működik.” | A CLI `inject` parancsa csak Windowson használható (a `starless-core` többi része és a tesztek máshol is futnak). |
 
 **Naplók:** `starless-b1\logs\backend.out.log`, `backend.err.log` (Node konzol), `mongod.log` (MongoDB JSON napló), `build-erbium.log`, `build-tellurium.log` (MSBuild). A `run\` mappában vannak a PID fájlok (`mongod.pid`, `backend.pid` – ez a kis `cmd.exe` indító PID-je, ami alatt a Node fut) és a generált `backend-launch.cmd`.
 
@@ -230,11 +238,30 @@ Ez a rész a B2/B3 (launcher + zárt teszt) feladata lesz, ahol a launcher konfi
 
 Ami még hátra van, ahhoz a felhasználó saját, jogszerűen birtokolt **13.40-es (CL 14113327) Fortnite-telepítése** kell:
 
-1. **DLL-ek betöltése:** a `starless-b1\dist\` mappából az `Erbium.dll` és a `Tellurium.dll` (opcionálisan az `ErbiumClient.dll`) betöltése a Fortnite folyamatába. A betöltés módja (kézi injector, illetve a Rust launcherbe épített injektálás a B2-ben) még nyitott kérdés – a következő lépés, hogy ezt eldöntsük és kipróbáljuk.
-2. **Erbium:** a játékban megjelenő ImGui ablakban a solo playlist / „Start Bus Early” vezérlés, a szerver státusza „Joinable” kell legyen; a 7777-es UDP port ekkor kezd figyelni.
-3. **Bejelentkezés:** a `create-account`-tal létrehozott e-mail-címmel és jelszóval; a Telluriumnak köszönhetően a kliens a saját backendünket kéri.
+1. **DLL-ek betöltése (`starless inject`):** a CLI `inject` parancsa a saját Rust injektorral (ADR-013) tölti be a `starless-b1\dist\` DLL-jeit a futó Fortnite-folyamatba (`FortniteClient-Win64-Shipping.exe`): először a `Tellurium.dll`-t (redirect), majd az `Erbium.dll`-t (gameserver + ImGui); az `ErbiumClient.dll` opcionális (`--with-client`). Indítsd el a saját 13.40-es játékodat, majd a `starless` mappából:
+
+   ```powershell
+   # DLL-ek betöltése a már futó játékba (Tellurium.dll, majd Erbium.dll)
+   cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist
+
+   # Ha a játék még nem fut: vár rá legfeljebb 120 mp-et, és 5 mp késleltetéssel injektál
+   cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist --wait 120 --delay 5
+
+   # Az opcionális ErbiumClient.dll is (F3/F4 kliensoldali javítások)
+   cargo run -p starless-cli -- inject --kit-dir ..\starless-b1\dist --with-client
+
+   # Kézi DLL-sorrend vagy több Fortnite-folyamat esetén PID-dal
+   cargo run -p starless-cli -- inject --dll ..\starless-b1\dist\Tellurium.dll --dll ..\starless-b1\dist\Erbium.dll
+   cargo run -p starless-cli -- inject --pid 12345 --kit-dir ..\starless-b1\dist
+   ```
+
+   A CLI kiírja a célfolyamatot és minden betöltött DLL-t (`[ok] ... betöltve`); hiba esetén magyar üzenettel áll le (nincs ilyen folyamat, hiányzó DLL, `LoadLibraryW` = 0, több azonos nevű folyamat). Az útvonalak és a DLL-ek ellenőrzése még az első injektálás előtt megtörténik. Ha a `LoadLibraryW` = 0 hibát ad, először 64 bites folyamatot/DLL-t és a jogosultságokat ellenőrizd (lásd 9. pont).
+2. **Erbium:** a játékban megjelenő ImGui ablakban a solo playlist / „Start Bus Early” vezérlés, a szerver státusza „Joinable” kell legyen; a 7777-es UDP port ekkor kezd figyelni (`Get-NetUDPEndpoint -LocalPort 7777`).
+3. **Bejelentkezés:** a `create-account`-tal létrehozott e-mail-címmel és jelszóval; a Telluriumnak köszönhetően a kliens a saját backendünket kéri. (A `create-account` előtt a backend fusson: `tools\b1\b1.cmd start`.)
 4. **Teszt:** solo meccs végigjátszása, majd a tapasztalatok és a pontos indítási lépések rögzítése ebben a dokban (és egy angol összefoglaló a későbbi launcher-dokumentációhoz).
-5. **B2:** a folyamatok (MongoDB, backend) és a DLL-betöltés automatikusítása a Starless launcherből („Starless Local” profil), hibakezeléssel és naplókkal.
+5. **B2:** a folyamatok (MongoDB, backend) és a DLL-betöltés automatizálása a Starless launcherből („Starless Local” profil), hibakezeléssel és naplókkal; a launcher a `starless-core` injektorát (`inject_dll`) hívja majd.
+
+**Amit már most teszteltünk az injektorral (13.40 build nélkül, 2026.12.20.):** a `starless inject` egy 64 bites teszt-folyamatba 3 DLL-t töltött be – köztük ékezetes mappából –, mindhárom `DllMain`-ja lefutott; a szándékosan `FALSE`-t visszaadó `DllMain`-ú DLL-t hibaként jelezte; hiányzó DLL vagy elgépelt útvonal esetén egyetlen DLL-t sem töltött be; két azonos nevű folyamatnál `--pid`-ot kért. Részletek: ADR-013 a [`DECISIONS.md`](DECISIONS.md)-ben.
 
 ## 11. Jogi és licencmegjegyzések
 
@@ -246,4 +273,4 @@ Ami még hátra van, ahhoz a felhasználó saját, jogszerűen birtokolt **13.40
 - **Node.js:** MIT – hordozható futtatókörnyezetként használjuk, nem része a Starless terjesztésnek.
 - A fenti komponensek forrása és binárisai a `starless-b1\` mappában, a repón kívül vannak; a `tools\b1\` scriptek csak letöltik, fordítják és futtatják őket.
 
-Kapcsolódó dokumentumok: [`B0-KOMPONENSEK.md`](B0-KOMPONENSEK.md) · [`DECISIONS.md`](DECISIONS.md) (ADR-009, ADR-011, ADR-012) · [`ROADMAP.md`](ROADMAP.md)
+Kapcsolódó dokumentumok: [`B0-KOMPONENSEK.md`](B0-KOMPONENSEK.md) · [`DECISIONS.md`](DECISIONS.md) (ADR-009, ADR-011, ADR-012, ADR-013) · [`ROADMAP.md`](ROADMAP.md)
