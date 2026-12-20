@@ -1411,35 +1411,21 @@ mod tests {
 
     #[test]
     fn kit_layout_matches_the_powershell_kit() {
-        let kit = LocalKit::new(r"C:\workspace\starless-b1");
+        // Joined with `PathBuf::join` so the test is separator-agnostic (the
+        // Windows CI runs the kit on `\`, Linux CI compiles/checks it on `/`).
+        let root = PathBuf::from("workspace").join("starless-b1");
+        let kit = LocalKit::new(&root);
+        let components = root.join("components");
         assert_eq!(
             kit.mongod_exe(),
-            PathBuf::from(r"C:\workspace\starless-b1\components\mongodb\bin\mongod.exe")
+            components.join("mongodb").join("bin").join("mongod.exe")
         );
-        assert_eq!(
-            kit.node_exe(),
-            PathBuf::from(r"C:\workspace\starless-b1\components\node22\node.exe")
-        );
-        assert_eq!(
-            kit.reload_dir(),
-            PathBuf::from(r"C:\workspace\starless-b1\components\reload-backend")
-        );
-        assert_eq!(
-            kit.mongod_pid_path(),
-            PathBuf::from(r"C:\workspace\starless-b1\run\mongod.pid")
-        );
-        assert_eq!(
-            kit.backend_pid_path(),
-            PathBuf::from(r"C:\workspace\starless-b1\run\backend.pid")
-        );
-        assert_eq!(
-            kit.mongod_log_path(),
-            PathBuf::from(r"C:\workspace\starless-b1\logs\mongod.log")
-        );
-        assert_eq!(
-            kit.data_dir(),
-            PathBuf::from(r"C:\workspace\starless-b1\data\mongodb")
-        );
+        assert_eq!(kit.node_exe(), components.join("node22").join("node.exe"));
+        assert_eq!(kit.reload_dir(), components.join("reload-backend"));
+        assert_eq!(kit.mongod_pid_path(), root.join("run").join("mongod.pid"));
+        assert_eq!(kit.backend_pid_path(), root.join("run").join("backend.pid"));
+        assert_eq!(kit.mongod_log_path(), root.join("logs").join("mongod.log"));
+        assert_eq!(kit.data_dir(), root.join("data").join("mongodb"));
     }
 
     #[test]
